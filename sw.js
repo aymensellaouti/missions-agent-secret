@@ -4,7 +4,7 @@
  * arrière-plan (la nouvelle version s'affiche au lancement suivant).
  * À chaque publication d'une nouvelle version : incrémenter VERSION.
  */
-const VERSION = 'agent-a23e06ce1a';
+const VERSION = 'agent-1607e9134d';
 const FICHIERS = ['./', 'index.html', 'style.css', 'missions.js', 'jeu.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
 
 self.addEventListener('install', e => {
