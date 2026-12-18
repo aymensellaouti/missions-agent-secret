@@ -1,0 +1,27 @@
+# Les missions de l'Agent Skander
+
+Jeu de révision pour la **3e année primaire** (programme tunisien, français selon le programme CE2) : 10 missions d'agent secret sur une carte au trésor, en arabe, en français et en anglais. Chaque mission débloque la suivante.
+
+**Jouer :** https://aymensellaouti.github.io/missions-agent-secret/
+
+## Installer sur une tablette ou un téléphone
+
+1. Ouvrir le lien ci-dessus dans **Chrome**, avec Internet, une première fois.
+2. Menu ⋮ puis **Installer l'application** (ou **Ajouter à l'écran d'accueil**).
+3. L'icône 🕵️ apparaît sur l'écran d'accueil. Le jeu s'ouvre en plein écran et fonctionne ensuite **sans Internet**.
+
+## Comment se passe une mission
+
+- Avant chaque exercice, l'enfant **lit la consigne à voix haute**. Le micro vérifie seulement qu'il parle assez longtemps : rien n'est enregistré. Deux essais, puis l'exercice s'ouvre quand même.
+- Pour les problèmes, une mini-question vérifie qu'il a compris **ce qu'on lui demande**.
+- Le jeu ne dit pas tout de suite si une réponse est juste. À la fin, il annonce le **nombre d'erreurs** par exercice, l'enfant part à la **chasse aux erreurs**, puis la **correction** complète s'affiche.
+- Étoiles, gadgets, grades et un diplôme à la fin des 10 missions.
+- Missions de 15 à 20 minutes. Rédaction, dictée et copie se font sur un cahier papier, validées par le parent.
+
+## Zone parent ⚙️
+
+Réglages (sons, une mission par jour, lecture à voix haute), progression par mission, scores de lecture et explications pour le parent.
+
+## Vie privée
+
+Aucun compte, aucune publicité, aucun envoi de données. La progression reste dans le navigateur de l'appareil. Le micro ne sert qu'à mesurer le volume pendant la lecture de la consigne.
