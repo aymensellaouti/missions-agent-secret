@@ -17,10 +17,11 @@ Jeu de révision pour la **3e année primaire** (programme tunisien, français s
 - Le jeu ne dit pas tout de suite si une réponse est juste. À la fin, il annonce le **nombre d'erreurs** par exercice, l'enfant part à la **chasse aux erreurs**, puis la **correction** complète s'affiche.
 - Étoiles, gadgets, grades et un diplôme à la fin des 10 missions.
 - Missions de 15 à 20 minutes. Rédaction, dictée et copie se font sur un cahier papier, validées par le parent.
+- Tout est **sauvegardé au fil de l'eau** : une mission interrompue reprend là où elle s'était arrêtée (bouton « Reprendre » sur la carte).
 
 ## Zone parent ⚙️
 
-Réglages (sons, une mission par jour, lecture à voix haute), progression par mission, scores de lecture et explications pour le parent.
+Réglages (sons, une mission par jour, lecture à voix haute), travail réalisé jour par jour (exercices faits, temps, missions terminées ou en cours), progression par mission, scores de lecture et explications pour le parent.
 
 ## Vie privée
 

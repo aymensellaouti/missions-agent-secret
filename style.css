@@ -283,6 +283,13 @@ details.parent summary { cursor: pointer; font-weight: 600; color: #5a3a8a; min-
 .d-gadgets { font-size: 34px; letter-spacing: 6px; margin: 10px 0; }
 .d-sign { margin-top: 30px; }
 
+/* Sauvegarde : mission en cours et travail réalisé */
+.card.reprise { background: #eef9f1; border-color: #b9e4c7; color: var(--green-d); }
+.encours-badge rect { fill: var(--green); stroke: #fff; stroke-width: 3; }
+.encours-badge text { fill: #fff; font-size: 17px; font-weight: 800; text-anchor: middle; }
+.travail-resume { font-size: 1.05em; }
+.ptable.journal td:nth-child(3), .ptable.journal td:nth-child(4) { white-space: nowrap; }
+
 /* Lecture de la consigne à voix haute et mini-question */
 .lire-intro { background: #eef5ff; border-radius: 12px; padding: 8px 12px; margin: 4px 0 12px; }
 .lire-texte { background: var(--paper); border: 3px solid var(--gold); border-radius: 14px; padding: 12px 18px; font-size: 1.25em; line-height: 1.7; }
