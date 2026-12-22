@@ -2,10 +2,11 @@
 # Installe l'APK sur l'émulateur Android de GitHub Actions, lance le jeu, ouvre la
 # mission 1 et capture l'écran. Résultats dans captures-apk/ (artefact du workflow).
 set -uo pipefail
-APP_ID="io.github.aymensellaouti.missionsagent"
+# shellcheck source=/dev/null
+source apk/app.env
 OUT=captures-apk
 mkdir -p "$OUT"
-adb install -r missions-agent-secret.apk
+adb install -r "$NOM.apk"
 adb shell pm list packages | grep -q "$APP_ID" || { echo "ECHEC : APK non installée"; exit 1; }
 adb logcat -c
 adb shell am start -W -n "$APP_ID/.MainActivity"

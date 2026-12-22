@@ -366,3 +366,4 @@ details.parent summary { cursor: pointer; font-weight: 600; color: #5a3a8a; min-
   body { background: #fff; }
   .diplome { margin: 0; }
 }
+.obj-bilan { background: #f6f9fd; border-radius: 12px; padding: 8px 12px; }

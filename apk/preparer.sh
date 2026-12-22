@@ -2,12 +2,14 @@
 # Prépare le projet Android (Capacitor) qui embarque le jeu. Lancé par GitHub Actions
 # (.github/workflows/apk.yml du dépôt public), depuis la racine du dépôt.
 # Le jeu est copié DANS l'APK : il fonctionne entièrement hors ligne.
+# Identifiant, nom et couleurs du jeu : apk/app.env (écrit par outils/publier.sh).
 set -euo pipefail
-APP_ID="io.github.aymensellaouti.missionsagent"
+# shellcheck source=/dev/null
+source apk/app.env
 VERSION_CODE="${VERSION_CODE:-1}"
 B=build-android
 rm -rf "$B"; mkdir -p "$B/www/icones" "$B/assets"
-cp index.html style.css missions.js jeu.js manifest.webmanifest "$B/www/"
+cp index.html style.css theme.css missions.js jeu.js manifest.webmanifest "$B/www/"
 cp icones/icone-192.png icones/icone-512.png "$B/www/icones/"
 # Pas de service worker dans l'APK : les fichiers sont déjà sur l'appareil, et un cache
 # en plus retarderait d'un lancement les mises à jour de l'APK.
@@ -18,13 +20,13 @@ npm i --no-audit --no-fund @capacitor/core@9.2.0 @capacitor/cli@9.2.0 @capacitor
 cat > capacitor.config.json <<EOF
 {
   "appId": "$APP_ID",
-  "appName": "Agent Skander",
+  "appName": "$APP_NOM",
   "webDir": "www",
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
 }
 EOF
 npx cap add android
-npx @capacitor/assets generate --android --iconBackgroundColor '#1b4d89' --iconBackgroundColorDark '#1b4d89' --splashBackgroundColor '#eaf3ff' --splashBackgroundColorDark '#eaf3ff'
+npx @capacitor/assets generate --android --iconBackgroundColor "$COULEUR" --iconBackgroundColorDark "$COULEUR" --splashBackgroundColor "$FOND" --splashBackgroundColorDark "$FOND"
 
 M=android/app/src/main/AndroidManifest.xml
 # Permissions : uniquement le micro (lecture de la consigne à voix haute). Pas d'Internet :

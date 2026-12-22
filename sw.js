@@ -2,10 +2,13 @@
  * Service worker : rend le jeu jouable hors ligne une fois ouvert une première fois.
  * Stratégie : on répond depuis le cache tout de suite, et on rafraîchit le cache en
  * arrière-plan (la nouvelle version s'affiche au lancement suivant).
- * À chaque publication d'une nouvelle version : incrémenter VERSION.
+ * VERSION est réécrite à chaque publication (outils/publier.sh) : PREFIXE du jeu + empreinte.
+ * Les jeux publiés sur aymensellaouti.github.io partagent la même origine, donc le même
+ * stockage des caches : chaque jeu ne supprime QUE ses propres anciens caches (PREFIXE).
  */
-const VERSION = 'agent-8484ce2d61';
-const FICHIERS = ['./', 'index.html', 'style.css', 'missions.js', 'jeu.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
+const PREFIXE = 'agent';
+const VERSION = PREFIXE + '-eaba5b8752';
+const FICHIERS = ['./', 'index.html', 'style.css', 'theme.css', 'missions.js', 'jeu.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
@@ -13,7 +16,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIXE + '-') && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

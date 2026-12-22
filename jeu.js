@@ -1,5 +1,9 @@
 /*
- * Moteur du jeu « Les missions de l'Agent Skander » (POC HTML5, sans dépendance).
+ * Moteur des jeux de missions (POC HTML5, sans dépendance), partagé par les packs :
+ * « Les missions de l'Agent Skander », « Les missions de la Princesse Baya ».
+ * Chaque pack fournit missions.js (window.AGENT_DATA : contenu et THEME : prénom,
+ * textes du thème, clé de sauvegarde, objectifs spéciaux). Sans THEME, ce sont les
+ * textes de l'Agent Skander.
  * Parcours d'une mission : briefing → exercices → rapport (nombre d'erreurs par
  * exercice, sans dire lesquelles) → chasse aux erreurs → correction → récompenses
  * → carte (la mission suivante se débloque).
@@ -21,7 +25,33 @@
   const MISSIONS = D.MISSIONS;
   const params = new URLSearchParams(location.search);
   const DEMO = params.has('demo') || params.has('autotest');
-  const KEY = 'agentSkander.v1';
+  // Textes du thème. Valeurs par défaut : le pack de l'Agent Skander (inchangé).
+  const TH = Object.assign({
+    cle: 'agentSkander.v1', prenom: 'Skander', il: 'il', e: '', toutSeul: 'tout seul', seul: 'seul',
+    appel: 'agent', avatar: '🕵️', guideRapport: 'sandra',
+    felicitations: 'Mission accomplie, Agent Skander !',
+    zeroErreur: 'Rapport de mission : aucune erreur ! Travail d\'agent spécial. 🎉',
+    chercheSeul: 'Je ne te dis pas lesquelles : un vrai agent les retrouve lui-même !',
+    bravoLecture: 'Bravo, agent ! Consigne bien lue. 🕵️',
+    regle1: '🕵️ <b>Règle secrète 1 : je lis TOUTE la consigne.</b>', regle1Rappel: 'c\'est la règle secrète 1 ! 🕵️',
+    reglePreuve: 'règle secrète 2', reglesTitre: '🔐 Les 3 règles secrètes de l\'agent', reglesCarnet: '🔐 Les 3 règles secrètes',
+    accepter: '🕵️ J\'accepte la mission', unParJour: '🌙 Une mission par jour, agent ! La prochaine s\'ouvre demain.',
+    carteTitre: 'Opération Hiver : la carte au trésor', carteAria: 'Carte au trésor des 10 missions',
+    carteDeco: [['🌴', 40, 80], ['🌊', 400, 560], ['⛰️', 600, 110], ['🌴', 950, 560], ['🌵', 330, 390], ['🐪', 960, 240]],
+    carnet: '📒 Le carnet de l\'agent', gadgets: '🎒 Mes gadgets', nouveauGadget: 'Nouveau gadget', travailDe: 'le travail de l\'agent',
+    diplomeTexte: 'pour avoir accompli les 10 missions secrètes de l\'Opération Hiver<br>avec courage, patience et vérification !',
+    diplomeEncore: 'Encore un effort, agent !', signature: 'Signature du chef des agents',
+    fluence: [75, 90],
+    objTitre: '🎯 Objectifs du cahier',
+    objIntro: 'Ces objectifs viennent de l\'évaluation du 1er trimestre, qui a servi à construire les missions. Chacun a une priorité et une nature de difficulté.',
+    objBilan: '',
+    prio: { haute: 'Priorité haute', moyenne: 'Priorité moyenne', basse: 'Priorité basse' },
+    // Objectifs mesurés autrement : lecture chronométrée, consignes lues, mini-questions ;
+    // ops : dans une opération posée, objectif de la soustraction et de l'addition.
+    objLecture: 4, objConsignes: 6, objQuestions: 3, objOps: { '-': 1, '+': 8 },
+    porte: [6, 9, 6, 9]
+  }, D.THEME || {});
+  const KEY = TH.cle;
   const KIND = { maths: '🧮', fr: '✏️', en: '🔤', ar: '✍️', ev: '🔬', defi: '🔍', flu: '📖' };
   const BONUS_MAX = 2;
   // Lecture de la consigne à voix haute : secondes de voix exigées par mot
@@ -388,7 +418,7 @@
     correct: ex => ex.items.map(it => ({ r: String(compute(it)), p: it.op === '-' ? String(it.a) : '', proofOk: it.op === '-' ? true : null })),
     empty(ex, ans) {
       if (ans.some(x => !x.r)) return 'Il manque des chiffres dans une opération.';
-      if (ex.items.some((it, i) => it.op === '-' && ans[i].proofOk === null)) return 'N\'oublie pas la preuve (règle secrète 2) : appuie sur « Vérifier ma preuve ».';
+      if (ex.items.some((it, i) => it.op === '-' && ans[i].proofOk === null)) return `N'oublie pas la preuve (${TH.reglePreuve}) : appuie sur « Vérifier ma preuve ».`;
       return null;
     }
   };
@@ -491,7 +521,7 @@
       function draw() {
         root.innerHTML = `<div class="chips">${ex.items.map((w, k) => {
           const r = st.indexOf(k);
-          return `<button type="button" class="chip${r >= 0 ? ' on' : ''}" data-k="${k}">${r >= 0 ? `<span class="rank">${r + 1}</span>` : ''}🐌 ${esc(w)}</button>`;
+          return `<button type="button" class="chip${r >= 0 ? ' on' : ''}" data-k="${k}">${r >= 0 ? `<span class="rank">${r + 1}</span>` : ''}${ex.puce || '🐌'} ${esc(w)}</button>`;
         }).join('')}</div>
         <div class="order-line">${st.map((k, r) => `<span>${r + 1}. ${esc(ex.items[k])}</span>`).join('')}</div>
         <button type="button" class="btn small ghost" data-reset="1">↺ Recommencer</button>`;
@@ -510,7 +540,7 @@
       ok: !!ans && ex.items[ans[p]] === w, q: `${p + 1}`, given: ans && ans[p] != null ? ex.items[ans[p]] : '', exp: w, dir: dirOf(ex)
     })),
     correct: ex => ex.a.map(w => ex.items.indexOf(w)),
-    empty: (ex, ans) => (ans.length < ex.items.length ? 'Range tous les escargots.' : null)
+    empty: (ex, ans) => (ans.length < ex.items.length ? (ex.vide || 'Range tous les escargots.') : null)
   };
 
   T.repair = {
@@ -567,7 +597,7 @@
         <div class="flu-text">${txt.lignes.map(([l, n]) => `<div class="fl"><span>${esc(l)}</span><span class="fl-n">${n}</span></div>`).join('')}</div>
         <div class="parent-box" data-pbox="1"><span>👨 Zone parent : mots lus correctement en 1 minute</span>
           <input class="in-num" inputmode="numeric" data-words="1" value="${words != null ? words : ''}" aria-label="mots lus">
-          <span class="muted small">Objectif : 75 maintenant, 90 en fin d'année.</span></div>`;
+          <span class="muted small">Objectif : ${TH.fluence[0]} maintenant, ${TH.fluence[1]} en fin d'année.</span></div>`;
       let timer = null;
       const ring = root.querySelector('.ring'), lab = root.querySelector('.chrono-t');
       const C = 2 * Math.PI * 44; ring.style.strokeDasharray = C; ring.style.strokeDashoffset = 0;
@@ -646,9 +676,8 @@
     const just = opt.justDone;
     const cur = currentIndex();
     const avatarAt = just != null ? just : cur;
-    let svg = `<svg class="map" viewBox="0 0 1000 600" role="img" aria-label="Carte au trésor des 10 missions">
-      <text class="deco" x="40" y="80">🌴</text><text class="deco" x="400" y="560">🌊</text><text class="deco" x="600" y="110">⛰️</text>
-      <text class="deco" x="950" y="560">🌴</text><text class="deco" x="330" y="390">🌵</text><text class="deco" x="960" y="240">🐪</text>`;
+    let svg = `<svg class="map" viewBox="0 0 1000 600" role="img" aria-label="${esc(TH.carteAria)}">
+      ${TH.carteDeco.map(([e, x, y]) => `<text class="deco" x="${x}" y="${y}">${e}</text>`).join('')}`;
     for (let i = 0; i < NODES.length - 1; i++) {
       const done = !!mState(MISSIONS[i].id).done;
       svg += `<path class="seg${done ? ' done' : ''}${just === i ? ' draw' : ''}" d="${seg(i)}"/>`;
@@ -668,13 +697,13 @@
         ${ec && ec.idx === i ? `<g class="encours-badge"><rect x="-38" y="${stars ? 72 : 50}" width="76" height="26" rx="13"/><text y="${stars ? 90 : 68}">⏸ ${ec.phase === 'play' && !ec.ecran.match(/report|correction/) ? `${Math.min(ec.ex, ec.nEx)}/${ec.nEx}` : '🔍'}</text></g>` : ''}</g>`;
     });
     const [ax, ay] = NODES[avatarAt];
-    svg += `<g class="avatar" style="transform: translate(${ax}px, ${ay - 76}px)"><text class="av">🕵️</text></g></svg>`;
+    svg += `<g class="avatar" style="transform: translate(${ax}px, ${ay - 76}px)"><text class="av">${TH.avatar}</text></g></svg>`;
 
     const allDone = MISSIONS.every(m => mState(m.id).done);
     const next = MISSIONS[cur];
     const ng = nextGrade();
     const el = screen(`
-      <div class="map-head"><h1>Opération Hiver : la carte au trésor</h1>
+      <div class="map-head"><h1>${esc(TH.carteTitre)}</h1>
         <p>Grade : <b>${grade().nom}</b> · ⭐ ${totalStars()}${ng ? ` · encore ${ng.min - totalStars()} ⭐ pour devenir <b>${ng.nom}</b>` : ' · grade maximum atteint 🏅'}</p></div>
       <div class="map-wrap">${svg}</div>
       ${ec ? `<div class="card reprise">💾 <b>Mission ${MISSIONS[ec.idx].id} en cours</b> : ${MISSIONS[ec.idx].lieu} ${esc(MISSIONS[ec.idx].titre)}, ${etapeEnCours(ec)}. Ton travail est sauvegardé.</div>` : ''}
@@ -720,7 +749,7 @@
   function showBriefing(i) {
     const m = MISSIONS[i], g = D.EQUIPE[m.guide], ms = mState(m.id), ec = enCours();
     if (!DEMO && S.settings.unParJour && !ms.done && !(ec && ec.idx === i) && MISSIONS.some(x => mState(x.id).date === today() && x.id !== m.id)) {
-      SFX.warn(); toast('🌙 Une mission par jour, agent ! La prochaine s\'ouvre demain.', 'warn'); return;
+      SFX.warn(); toast(TH.unParJour, 'warn'); return;
     }
     const kinds = m.exercices.map(ex => `<span class="kchip k-${ex.kind}" title="${esc(plain(ex.titre))}">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span>`).join('');
     const el = screen(`
@@ -731,11 +760,11 @@
       </div>
       <div class="card prog"><b>Au programme :</b> <span class="kchips">${kinds}</span>
         <p class="muted small">Environ 15 à 20 minutes. Les tâches 📝 se font sur le cahier papier.${ms.done ? ` Déjà réussie : ${'★'.repeat(ms.stars || 0)}. Tu peux la rejouer pour améliorer ton score.` : ''}</p></div>
-      ${i === 0 ? `<div class="card regles"><h3>🔐 Les 3 règles secrètes de l'agent</h3>${D.REGLES.map(r => `<p>${rich(r)}</p>`).join('')}</div>` : ''}
+      ${i === 0 ? `<div class="card regles"><h3>${TH.reglesTitre}</h3>${D.REGLES.map(r => `<p>${rich(r)}</p>`).join('')}</div>` : ''}
       ${ec && ec.idx === i ? `<div class="card reprise">💾 Mission commencée : ${etapeEnCours(ec)}. Ton travail est sauvegardé.</div>` : ''}
       <div class="actions"><button class="btn ghost" data-back="1">🗺️ Carte</button>${ec && ec.idx === i
         ? '<button class="btn ghost" data-start="1">↺ Recommencer à zéro</button><button class="btn primary big" data-reprendre="1">▶ Reprendre</button>'
-        : '<button class="btn primary big" data-start="1">🕵️ J\'accepte la mission</button>'}</div>`, 'brief-screen');
+        : `<button class="btn primary big" data-start="1">${TH.accepter}</button>`}</div>`, 'brief-screen');
     const typed = el.querySelector('.typed');
     const txt = m.briefing;
     if (REDUCED || DEMO) typed.textContent = txt;
@@ -839,7 +868,7 @@
     const el = screen(`${missionBar()}
       <article class="card lire k-${ex.kind}">
         <header class="ex-head" dir="${dir}"><span class="kicon">🎙️</span><h2>${rich(ex.titre)}</h2></header>
-        <p class="lire-intro">🕵️ <b>Règle secrète 1 : je lis TOUTE la consigne.</b> Lis-la à voix haute, doucement et en entier, avant de jouer.</p>
+        <p class="lire-intro">${TH.regle1} Lis-la à voix haute, doucement et en entier, avant de jouer.</p>
         <div class="lire-texte" dir="${dir}">${parts.map(p => `<p>${rich(p)}</p>`).join('')}</div>
         <div class="lire-zone">
           <div class="vu" aria-hidden="true">${'<span></span>'.repeat(14)}</div>
@@ -875,9 +904,9 @@
     cleanup.push(arreter);
     const juger = voiced => {
       essais++;
-      if (voiced >= requis * 1000) { SFX.ok(); set('ok', 'Bravo, agent ! Consigne bien lue. 🕵️'); btn.disabled = true; finir('ok'); }
+      if (voiced >= requis * 1000) { SFX.ok(); set('ok', TH.bravoLecture); btn.disabled = true; finir('ok'); }
       else if (essais < ESSAIS_LECTURE) { SFX.warn(); set('echec', 'Je ne t\'ai pas bien entendu. Relis <b>toute</b> la consigne, doucement et à voix haute.'); }
-      else { SFX.tap(); set('force', 'D\'accord, tu peux jouer. La prochaine fois, lis toute la consigne à voix haute : c\'est la règle secrète 1 ! 🕵️'); }
+      else { SFX.tap(); set('force', `D'accord, tu peux jouer. La prochaine fois, lis toute la consigne à voix haute : ${TH.regle1Rappel}`); }
     };
     const sansMicro = () => {
       set('sansmicro', 'Le micro n\'est pas disponible. Lis la consigne à voix haute à un adulte, puis appuie sur le bouton.');
@@ -905,10 +934,10 @@
     };
     if (etatDemo === 'echec') { juger(0); return; }
     if (etatDemo === 'force') { essais = 1; juger(0); return; }
-    if (etatDemo === 'ok') { set('ok', 'Bravo, agent ! Consigne bien lue. 🕵️'); return; }
+    if (etatDemo === 'ok') { set('ok', TH.bravoLecture); return; }
     if (etatDemo === 'sansmicro') return sansMicro();
     if (etatDemo === 'ecoute') { set('ecoute', 'Je t\'écoute… Lis toute la consigne, puis appuie sur le bouton.'); meter(0.7, true); return; }
-    set('attente', `${plural(mots, 'mot')} à lire. Quand tu es prêt, appuie sur le bouton et lis.`);
+    set('attente', `${plural(mots, 'mot')} à lire. Quand tu es prêt${TH.e}, appuie sur le bouton et lis.`);
   }
 
   /* Mini-question « Qu'est-ce qu'on te demande ? » des problèmes : réponse immédiate,
@@ -1012,7 +1041,7 @@
   function endHunt() { run.final = gradeAll(run.answers); showCorrection(); }
 
   function showReport() {
-    const m = run.m, g = D.EQUIPE.sandra;
+    const m = run.m, g = D.EQUIPE[TH.guideRapport];
     run.ecran = 'report'; saveRun();
     const errs = run.first.map(r => (r ? r.filter(x => !x.ok).length : 0));
     const tot = errs.reduce((a, b) => a + b, 0);
@@ -1024,8 +1053,8 @@
       return `<li class="rep-row"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><span class="rep-t" dir="${ex.rtl ? 'rtl' : 'ltr'}">${rich(ex.titre)}</span>${badge}</li>`;
     }).join('');
     const line = tot === 0
-      ? 'Rapport de mission : aucune erreur ! Travail d\'agent spécial. 🎉'
-      : `Rapport de mission : il reste ${plural(tot, 'erreur cachée', 'erreurs cachées')}. Je ne te dis pas lesquelles : un vrai agent les retrouve lui-même ! Chaque erreur retrouvée vaut une étoile bonus.`;
+      ? TH.zeroErreur
+      : `Rapport de mission : il reste ${plural(tot, 'erreur cachée', 'erreurs cachées')}. ${TH.chercheSeul} Chaque erreur retrouvée vaut une étoile bonus.`;
     const el = screen(`
       <div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">Mission ${m.id}</div><h1>Rapport de mission</h1></div></div>
       <div class="briefing"><div class="guide"><div class="guide-av">${g.emoji}</div><div class="guide-name">${g.nom}</div></div><div class="bubble">${esc(line)}</div></div>
@@ -1048,7 +1077,7 @@
       return `<div class="res-row ${r.ok ? 'ok' : 'ko'}" dir="${r.dir}"><span class="mark">${r.ok ? '✔' : '✘'}</span>
             <span class="rq">${rich(r.q)}</span>
             <span class="ra">${r.ok ? `<b>${esc(r.exp)}</b>` : `<s>${vide(r.given)}</s> ${fl} <b>${esc(r.exp)}</b>`}</span>
-            ${premier}${fixed ? '<span class="badge ok">🔍 réparée seul</span>' : ''}</div>`;
+            ${premier}${fixed ? '<span class="badge ok">🔍 réparée ${TH.seul}</span>' : ''}</div>`;
     }).join('') + '</div>';
   }
 
@@ -1062,7 +1091,7 @@
         inner = resRows(run.first[k], run.final[k], false);
       } else if (ex.type === 'reading') {
         const n = S.fluence[m.id];
-        inner = `<p>${n ? `Score : <b>${n} mots</b> en 1 minute. ${n >= 90 ? '🏆 Objectif de fin d\'année atteint !' : n >= 75 ? '🎯 Objectif du moment atteint !' : 'Objectif : 75 mots.'}` : 'Score non saisi (zone parent de la lecture chrono).'}</p>`;
+        inner = `<p>${n ? `Score : <b>${n} mots</b> en 1 minute. ${n >= TH.fluence[1] ? '🏆 Objectif de fin d\'année atteint !' : n >= TH.fluence[0] ? '🎯 Objectif du moment atteint !' : `Objectif : ${TH.fluence[0]} mots.`}` : 'Score non saisi (zone parent de la lecture chrono).'}</p>`;
       } else {
         const a = run.answers[k] || {};
         inner = `<p>${a.done ? '✅ Fait sur le cahier.' : '⏳ Pas encore fait sur le cahier.'}</p><div class="solution" dir="${dir}"><b>Corrigé pour le parent :</b> ${rich(ex.solution || '')}</div>`;
@@ -1118,16 +1147,16 @@
     const idx = run.idx;
     const labels = ['Mission terminée', `70 % juste du premier coup (toi : ${Math.round(pct * 100)} %)`, 'Tout est réparé à la fin'];
     const el = screen(`
-      <h1 class="center">Mission accomplie, Agent Skander !</h1>
+      <h1 class="center">${esc(TH.felicitations)}</h1>
       <div class="big-stars">${crit.map((c, k) => `<span class="bstar${c ? ' won' : ''}" style="--d:${0.3 + k * 0.45}s">★</span>`).join('')}</div>
       <ul class="card crit">${crit.map((c, k) => `<li class="${c ? 'ok' : ''}">${c ? '⭐' : '☆'} ${esc(labels[k])}</li>`).join('')}
-        ${found ? `<li class="ok bonus">✨ +${plural(bonus, 'étoile bonus', 'étoiles bonus')} : ${plural(found, 'erreur retrouvée', 'erreurs retrouvées')} tout seul !${found > bonus ? ` <span class="muted small">(2 étoiles bonus au maximum par mission)</span>` : ''}</li>` : ''}
+        ${found ? `<li class="ok bonus">✨ +${plural(bonus, 'étoile bonus', 'étoiles bonus')} : ${plural(found, 'erreur retrouvée', 'erreurs retrouvées')} ${TH.toutSeul} !${found > bonus ? ` <span class="muted small">(2 étoiles bonus au maximum par mission)</span>` : ''}</li>` : ''}
         ${lec && lec.total ? `<li class="${lec.lues === lec.total ? 'ok' : ''}">🎙️ Consignes lues à voix haute : ${lec.lues} sur ${lec.total}${lec.questions ? ` · 🤔 Questions comprises : ${lec.comprises} sur ${lec.questions}` : ''}</li>` : ''}</ul>
-      ${firstTime ? `<div class="gadget"><div class="gadget-card"><div class="g-emoji">${m.gadget.emoji}</div><div>Nouveau gadget<br><b>${esc(m.gadget.nom)}</b></div></div></div>` : ''}
+      ${firstTime ? `<div class="gadget"><div class="gadget-card"><div class="g-emoji">${m.gadget.emoji}</div><div>${TH.nouveauGadget}<br><b>${esc(m.gadget.nom)}</b></div></div></div>` : ''}
       ${gAfter.nom !== gBefore.nom ? `<div class="card promo">🎖️ Nouveau grade : <b>${gAfter.nom}</b> !</div>` : ''}
       <div class="card"><div>⭐ Total : <b>${totalStars()}</b> étoiles · Grade : <b>${gAfter.nom}</b></div>
         <div class="bar"><span style="width:${Math.min(100, Math.round(100 * totalStars() / 30))}%"></span></div>
-        <p class="muted small">${ng ? `Encore ${ng.min - totalStars()} ⭐ pour devenir ${ng.nom}.` : 'Grade maximum : Agent spécial 🏅'} Temps de la mission : ${t} min.</p></div>
+        <p class="muted small">${ng ? `Encore ${ng.min - totalStars()} ⭐ pour devenir ${ng.nom}.` : `Grade maximum : ${D.GRADES[D.GRADES.length - 1].nom} 🏅`} Temps de la mission : ${t} min.</p></div>
       <div class="actions">${m.id === MISSIONS.length ? '<button class="btn primary big" data-diplome="1">🏅 Mon diplôme</button>' : ''}
         <button class="btn ${m.id === MISSIONS.length ? 'ghost' : 'primary big'}" data-map="1">🗺️ Retour à la carte</button></div>`, 'reward-screen');
     crit.forEach((c, k) => { if (c) setTimeout(SFX.star, 300 + k * 450); });
@@ -1143,7 +1172,7 @@
     const W = 640, H = 240, x0 = 40, y0 = 210, maxV = 130, bw = 40;
     const y = v => y0 - (v / maxV) * 180;
     let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mots lus en une minute par mission">`;
-    [75, 90].forEach(v => { s += `<line class="goal" x1="${x0}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}"/><text class="goal-t" x="${W - 12}" y="${y(v) - 4}" text-anchor="end">${v === 75 ? '🎯 75' : '🏆 90'}</text>`; });
+    TH.fluence.forEach((v, k) => { s += `<line class="goal" x1="${x0}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}"/><text class="goal-t" x="${W - 12}" y="${y(v) - 4}" text-anchor="end">${k ? '🏆' : '🎯'} ${v}</text>`; });
     MISSIONS.forEach((m, i) => {
       const v = S.fluence[m.id], x = x0 + 10 + i * 58;
       if (v) s += `<rect class="barv" x="${x}" y="${y(v)}" width="${bw}" height="${y0 - y(v)}" rx="6"/><text class="val" x="${x + bw / 2}" y="${y(v) - 6}" text-anchor="middle">${v}</text>`;
@@ -1176,17 +1205,17 @@
     if (!leaveRunOk()) return;
     parentOuvert = false;
     const ng = nextGrade();
-    screen(`<h1>📒 Le carnet de l'agent</h1>
-      <div class="card"><div class="carnet-grade"><span class="badge-big">🕵️</span><div><b>${grade().nom}</b><br>⭐ ${totalStars()} étoiles${ng ? ` · prochain grade : ${ng.nom} (${ng.min} ⭐)` : ''}</div></div>
+    screen(`<h1>${TH.carnet}</h1>
+      <div class="card"><div class="carnet-grade"><span class="badge-big">${TH.avatar}</span><div><b>${grade().nom}</b><br>⭐ ${totalStars()} étoiles${ng ? ` · prochain grade : ${ng.nom} (${ng.min} ⭐)` : ''}</div></div>
         <div class="bar"><span style="width:${Math.min(100, Math.round(100 * totalStars() / 30))}%"></span></div></div>
-      <div class="card"><h3>🎒 Mes gadgets</h3><div class="gadgets">${MISSIONS.map(m => mState(m.id).done
+      <div class="card"><h3>${TH.gadgets}</h3><div class="gadgets">${MISSIONS.map(m => mState(m.id).done
         ? `<div class="gslot on"><span>${m.gadget.emoji}</span><small>${esc(m.gadget.nom)}</small></div>`
         : `<div class="gslot"><span>❔</span><small>Mission ${m.id}</small></div>`).join('')}</div></div>
       <div class="card"><h3>🗓️ Mon travail</h3>${(r => r.vide ? '<p class="muted">Ton travail apparaîtra ici dès ta première mission.</p>'
         : `<p class="travail-resume">📅 <b>${plural(r.jours, 'jour')}</b> de travail · ✏️ <b>${plural(r.exos, 'exercice')}</b> faits · 🏁 <b>${r.finies}</b> mission${r.finies > 1 ? 's' : ''} sur 10 · ⏱ ${duree(r.ms)}</p>`)(travailResume())}
         ${travailTable(7)}</div>
       <div class="card"><h3>📈 Mon record de lecture (mots lus en 1 minute)</h3>${fluenceChart()}<p class="muted small">Meilleur score : ${bestFluence() ? bestFluence() + ' mots' : 'pas encore'}.</p></div>
-      <div class="card regles"><h3>🔐 Les 3 règles secrètes</h3>${D.REGLES.map(r => `<p>${rich(r)}</p>`).join('')}</div>
+      <div class="card regles"><h3>${TH.reglesCarnet}</h3>${D.REGLES.map(r => `<p>${rich(r)}</p>`).join('')}</div>
       <div class="actions"><button class="btn primary" data-map="1">🗺️ Carte</button></div>`, 'carnet-screen')
       .querySelector('[data-map]').onclick = () => showMap();
   }
@@ -1194,15 +1223,15 @@
   /* Tableau de bord du parent : objectifs du cahier, réponses gardées    */
   /* ------------------------------------------------------------------ */
   const OBJ = D.OBJECTIFS || [];
-  const NATURE = { C: 'connaissance', P: 'technique à automatiser', A: 'attention', L: 'lecture de consigne', F: 'fluence' };
+  const NATURE = { C: 'connaissance', P: 'technique à automatiser', A: 'attention', L: 'lecture de consigne', F: 'fluence', R: 'raisonnement' };
   const natureTxt = n => String(n).split('+').map(x => NATURE[x] || x).join(' + ');
-  const PRIO = { haute: 'Priorité haute', moyenne: 'Priorité moyenne', basse: 'Priorité basse' };
+  const PRIO = TH.prio;
   // Objectifs d'un item : ceux de l'item s'il en a ; dans une opération posée, la soustraction
   // compte pour l'objectif 1 et l'addition pour le 8 ; sinon ceux de l'exercice.
   function objItem(ex, j) {
     const it = ex.items && ex.items[j];
     if (it && it.obj) return it.obj;
-    if (ex.type === 'vertical' && it) { const o = it.op === '-' ? 1 : 8; if (ex.obj.includes(o)) return [o]; }
+    if (ex.type === 'vertical' && it && TH.objOps) { const o = TH.objOps[it.op]; if (ex.obj.includes(o)) return [o]; }
     return ex.obj || [];
   }
   // Essais gardés d'une mission, si le contenu n'a pas changé depuis (même nombre d'exercices).
@@ -1236,20 +1265,20 @@
         r.n += p.n; r.ok1 += p.ok1; r.ok2 += p.ok2; r.pts.push({ mid: m.id, n: p.n, ok1: p.ok1, pct: pc(p.ok1, p.n) });
       });
     });
-    if (R[4]) R[4].pts = MISSIONS.filter(m => S.fluence[m.id] > 0).map(m => ({ mid: m.id, val: S.fluence[m.id] }));
+    if (R[TH.objLecture]) R[TH.objLecture].pts = MISSIONS.filter(m => S.fluence[m.id] > 0).map(m => ({ mid: m.id, val: S.fluence[m.id] }));
     const lec = MISSIONS.map(m => mState(m.id).lecture).filter(Boolean);
     const somme = k => lec.reduce((t, l) => t + (l[k] || 0), 0);
-    if (R[6] && somme('total')) R[6].extra = `🎙️ Consignes lues à voix haute : ${somme('lues')} sur ${somme('total')}.`;
-    if (R[3] && somme('questions')) R[3].extra = `🤔 « Qu'est-ce qu'on te demande ? » : ${somme('comprises')} bonne${somme('comprises') > 1 ? 's' : ''} réponse${somme('comprises') > 1 ? 's' : ''} sur ${somme('questions')}.`;
+    if (R[TH.objConsignes] && somme('total')) R[TH.objConsignes].extra = `🎙️ Consignes lues à voix haute : ${somme('lues')} sur ${somme('total')}.`;
+    if (R[TH.objQuestions] && somme('questions')) R[TH.objQuestions].extra = `🤔 « Qu'est-ce qu'on te demande ? » : ${somme('comprises')} bonne${somme('comprises') > 1 ? 's' : ''} réponse${somme('comprises') > 1 ? 's' : ''} sur ${somme('questions')}.`;
     return OBJ.map(o => R[o.id]);
   }
   function etatObjectif(r) {
-    if (r.o.id === 4) {
-      const last = r.pts.length ? r.pts[r.pts.length - 1].val : null;
+    if (r.o.id === TH.objLecture) {
+      const last = r.pts.length ? r.pts[r.pts.length - 1].val : null, [f1, f2] = TH.fluence, f0 = f1 - 15;
       if (last == null) return { cls: 'gris', txt: '⚪ pas encore mesuré' };
-      if (last >= 90) return { cls: 'vert', txt: '🟢 objectif de fin d\'année atteint' };
-      if (last >= 75) return { cls: 'vert', txt: '🟢 objectif du moment atteint' };
-      return { cls: last >= 60 ? 'jaune' : 'rouge', txt: `${last >= 60 ? '🟡' : '🔴'} à poursuivre : dernier score ${last} mots` };
+      if (last >= f2) return { cls: 'vert', txt: '🟢 objectif de fin d\'année atteint' };
+      if (last >= f1) return { cls: 'vert', txt: '🟢 objectif du moment atteint' };
+      return { cls: last >= f0 ? 'jaune' : 'rouge', txt: `${last >= f0 ? '🟡' : '🔴'} à poursuivre : dernier score ${last} mots` };
     }
     if (!r.n) return { cls: 'gris', txt: r.ancien ? '⚪ travaillé, réponses non gardées' : '⚪ pas encore travaillé' };
     // Deux dernières missions qui travaillent l'objectif : « réussi » demande 85 % ensemble,
@@ -1263,8 +1292,8 @@
   function carteObjectif(r) {
     const o = r.o, et = etatObjectif(r);
     let mesure = '';
-    if (o.id === 4) {
-      if (r.pts.length) mesure = `<div class="obj-evol">${r.pts.map(p => `<span class="pt ${couleur(p.val, 75, 60)}">M${p.mid} : ${p.val} mots</span>`).join('')}</div>`;
+    if (o.id === TH.objLecture) {
+      if (r.pts.length) mesure = `<div class="obj-evol">${r.pts.map(p => `<span class="pt ${couleur(p.val, TH.fluence[0], TH.fluence[0] - 15)}">M${p.mid} : ${p.val} mots</span>`).join('')}</div>`;
     } else if (r.n) {
       mesure = `<div class="obj-mes"><span>Premier coup</span><span class="obj-bar"><span style="width:${pc(r.ok1, r.n)}%"></span></span><b>${pc(r.ok1, r.n)} %</b>
           <span>Après la chasse</span><span class="obj-bar b2"><span style="width:${pc(r.ok2, r.n)}%"></span></span><b>${pc(r.ok2, r.n)} %</b></div>
@@ -1276,10 +1305,18 @@
       <p class="muted small">Missions ${r.missions.join(', ')} · ${esc(o.routine)}</p></div>`;
   }
 
+  // Synthèse des états, en tête des objectifs (et lecture du bilan propre au pack, s'il y en a une).
+  function bilanObjectifs(imp) {
+    const n = { vert: 0, jaune: 0, rouge: 0, gris: 0 };
+    imp.forEach(r => { n[etatObjectif(r).cls]++; });
+    if (n.gris === imp.length) return '';
+    return `<p class="obj-bilan"><b>Bilan :</b> 🟢 ${n.vert} réussi${n.vert > 1 ? 's' : ''} · 🟡 ${n.jaune} encore fragile${n.jaune > 1 ? 's' : ''} · 🔴 ${n.rouge} à retravailler · ⚪ ${n.gris} pas encore mesuré${n.gris > 1 ? 's' : ''}, sur ${imp.length} objectifs.</p>${TH.objBilan ? `<p class="small">${TH.objBilan}</p>` : ''}`;
+  }
+
   // Porte de la zone parent : une multiplication que l'enfant de 3e année ne sait pas encore faire.
   let parentOuvert = false;
   function showPorteParent() {
-    const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
+    const [a0, a1, b0, b1] = TH.porte, a = a0 + Math.floor(Math.random() * (a1 - a0 + 1)), b = b0 + Math.floor(Math.random() * (b1 - b0 + 1));
     const el = screen(`<h1>⚙️ Zone parent</h1>
       <div class="card porte"><p>Cette zone est réservée aux adultes : on y trouve les réponses, le suivi et les réglages.</p>
         <p class="porte-q">Pour entrer : <b>${a} × ${b}</b> = <input class="in-num" inputmode="numeric" autocomplete="off" data-porte="1" aria-label="résultat"></p>
@@ -1341,7 +1378,7 @@
         <div class="bilan-ex" dir="ltr">${bilan}<span class="obj-tags">${objs}</span></div>${inner}
         ${notes.length ? `<details class="parent"><summary>👨 Pièges fréquents</summary>${notes.map(n => `<p>${esc(n)}</p>`).join('')}</details>` : ''}</article>`;
     }).join('');
-    const el = screen(`<div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">Mission ${m.id} · le travail de l'agent</div><h1>${esc(m.titre)}</h1></div></div>
+    const el = screen(`<div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">Mission ${m.id} · ${TH.travailDe}</div><h1>${esc(m.titre)}</h1></div></div>
       <div class="card travail-entete">${entete}
         ${onglets.length > 1 ? `<div class="onglets">${onglets.map(o => `<button type="button" class="btn small${o.k === quel ? ' primary' : ' ghost'}" data-essai="${o.k}">${o.lab}</button>`).join('')}</div>` : ''}
         <p class="muted small">✔ juste · ✘ faux, avec la bonne réponse · « 1er essai » : sa réponse avant la chasse aux erreurs.</p></div>
@@ -1366,9 +1403,10 @@
         ${tuile('🏁', `${r.finies} / 10`, 'missions terminées')}${tuile('✏️', r.exos, 'exercices faits')}${tuile('📅', r.jours, 'jours de travail')}
         ${tuile('⏱', duree(r.ms), 'de travail')}${tuile('⭐', totalStars(), 'étoiles · ' + grade().nom)}${tuile('📖', bestFluence() ? bestFluence() + ' mots' : '-', 'meilleure lecture en 1 min')}</div>
         ${ec ? `<p class="reprise-note">⏸ Mission ${ec.id} en cours : ${etapeEnCours(ec)}.</p>` : ''}</div>
-      <div class="card"><h3>🎯 Objectifs du cahier</h3>
-        <p>Ces objectifs viennent de l'évaluation du 1er trimestre, qui a servi à construire les missions. Chacun a une priorité et une nature de difficulté. Pour chacun : les réponses justes du premier coup, puis après la chasse aux erreurs, et l'évolution mission par mission.</p>
+      <div class="card"><h3>${TH.objTitre}</h3>
+        <p>${TH.objIntro} Pour chacun : les réponses justes du premier coup, puis après la chasse aux erreurs, et l'évolution mission par mission.</p>
         ${sansDetail.length ? `<p class="muted small">Mission${sansDetail.length > 1 ? 's' : ''} ${sansDetail.join(', ')} : terminée${sansDetail.length > 1 ? 's' : ''} avant cette version du jeu, réponses non gardées. Elle${sansDetail.length > 1 ? 's' : ''} ne compte${sansDetail.length > 1 ? 'nt' : ''} pas dans les pourcentages ; étoiles, premier coup et lecture restent dans le tableau des missions.</p>` : ''}
+        ${bilanObjectifs(imp)}
         ${['haute', 'moyenne', 'basse'].map(p => `<h4 class="obj-prio ${p}">${PRIO[p]}</h4><div class="obj-grid">${imp.filter(x => x.o.priorite === p).map(carteObjectif).join('')}</div>`).join('')}
         <p class="muted small">L'état se calcule sur les deux dernières missions qui travaillent l'objectif. 🟢 réussi : au moins 85 % juste du premier coup, sans mission sous 60 % · 🟡 encore fragile : au moins 60 % · 🔴 à retravailler : moins de 60 %. Les tâches sur papier comptent quand vous avez coché leur vérification.</p></div>
       <div class="card"><h3>📂 Le travail de chaque mission</h3>
@@ -1384,9 +1422,9 @@
         <label class="chk"><input type="checkbox" data-set="voix"${S.settings.voix !== false ? ' checked' : ''}> 🎙️ Lire chaque consigne à voix haute avant de jouer (micro)</label></div>
       <div class="card"><h3>Comment ça marche</h3>
         <p>Une mission par jour pendant les vacances, puis deux ou trois par semaine. Compter 15 à 20 minutes. Les rédactions, la dictée et la copie se font sur le cahier papier : l'écran sert aux exercices qui se corrigent seuls.</p>
-        <p>À la fin d'une mission, le jeu annonce seulement le nombre d'erreurs par exercice. Skander part à leur recherche (chasse aux erreurs) ; chaque erreur retrouvée seul rapporte une étoile bonus (2 au maximum par mission, pour qu'il ne soit jamais rentable de se tromper exprès). Puis la correction complète s'affiche, avec des notes pour vous.</p>
-        <p>Étoiles : 1 pour la mission terminée, 1 si 70 % est juste du premier coup, 1 si tout est réparé à la fin. Grades : 10 ⭐ Agent junior, 20 ⭐ Agent confirmé, 30 ⭐ Agent spécial.</p>
-        <p>🎙️ Lecture des consignes : avant chaque exercice, Skander lit la consigne à voix haute. Le micro mesure seulement qu'il parle assez longtemps pour la longueur du texte : <b>aucun son n'est enregistré ni conservé</b>, rien ne quitte l'appareil. Après deux essais trop courts, l'exercice s'ouvre quand même et c'est noté dans le tableau des missions. Sans micro, il lit la consigne à un adulte. Pour les problèmes, une mini-question « Qu'est-ce qu'on te demande ? » vérifie qu'il a compris ce qu'il faut trouver.</p>
+        <p>À la fin d'une mission, le jeu annonce seulement le nombre d'erreurs par exercice. ${TH.prenom} part à leur recherche (chasse aux erreurs) ; chaque erreur retrouvée ${TH.seul} rapporte une étoile bonus (2 au maximum par mission, pour qu'il ne soit jamais rentable de se tromper exprès). Puis la correction complète s'affiche, avec des notes pour vous.</p>
+        <p>Étoiles : 1 pour la mission terminée, 1 si 70 % est juste du premier coup, 1 si tout est réparé à la fin. Grades : ${D.GRADES.slice(1).map(g => `${g.min} ⭐ ${g.nom}`).join(', ')}.</p>
+        <p>🎙️ Lecture des consignes : avant chaque exercice, ${TH.prenom} lit la consigne à voix haute. Le micro mesure seulement qu'${TH.il} parle assez longtemps pour la longueur du texte : <b>aucun son n'est enregistré ni conservé</b>, rien ne quitte l'appareil. Après deux essais trop courts, l'exercice s'ouvre quand même et c'est noté dans le tableau des missions. Sans micro, ${TH.il} lit la consigne à un adulte. Pour les problèmes, une mini-question « Qu'est-ce qu'on te demande ? » vérifie qu'${TH.il} a compris ce qu'il faut trouver.</p>
         <p>Lecture chrono : lancez le chrono, comptez les mots lus correctement (le nombre gris en fin de ligne aide) et saisissez le score dans la zone parent de l'exercice.</p></div>
       <div class="card"><button class="btn danger" data-reset="1">Effacer toute la progression</button></div>
       <div class="actions"><button class="btn primary" data-map="1">🗺️ Carte</button></div>`, 'parent-screen');
@@ -1400,12 +1438,12 @@
   function showDiplome() {
     const allDone = MISSIONS.every(m => mState(m.id).done);
     const el = screen(`<div class="diplome">
-        <div class="d-medal">🏅</div><div class="d-big">Diplôme d'${grade().nom}</div>
-        <p class="d-name">décerné à <b>Skander</b></p>
-        <p>${allDone ? 'pour avoir accompli les 10 missions secrètes de l\'Opération Hiver<br>avec courage, patience et vérification !' : `Missions accomplies : ${MISSIONS.filter(m => mState(m.id).done).length} sur 10. Encore un effort, agent !`}</p>
+        <div class="d-medal">🏅</div><div class="d-big">Diplôme ${/^[aeiouyhéèêàâîôû]/i.test(grade().nom) ? "d'" : 'de '}${grade().nom}</div>
+        <p class="d-name">décerné à <b>${esc(TH.prenom)}</b></p>
+        <p>${allDone ? TH.diplomeTexte : `Missions accomplies : ${MISSIONS.filter(m => mState(m.id).done).length} sur 10. ${TH.diplomeEncore}`}</p>
         <p class="d-stats">⭐ Étoiles gagnées : <b>${totalStars()}</b> · 📖 Meilleur record de lecture : <b>${bestFluence() || '-'}</b> mots/min</p>
         <div class="d-gadgets">${MISSIONS.filter(m => mState(m.id).done).map(m => m.gadget.emoji).join(' ')}</div>
-        <p class="d-sign">Signature du chef des agents : ..........................................</p></div>
+        <p class="d-sign">${TH.signature} : ..........................................</p></div>
       <div class="actions"><button class="btn ghost" data-print="1">🖨️ Imprimer</button><button class="btn primary" data-map="1">🗺️ Carte</button></div>`, 'diplome-screen');
     if (allDone) { confetti(220); SFX.unlock(); }
     el.querySelector('[data-print]').onclick = () => window.print();
@@ -1552,24 +1590,34 @@
     check(MISSIONS.length === 10, 'il faut 10 missions');
     // Interactions fines : saisie chiffre par chiffre et preuve, réparation d'un mot.
     try {
-      const exV = MISSIONS[0].exercices[0], bV = document.createElement('div'); sandbox.appendChild(bV);
-      const colV = T.vertical.render(exV, undefined, bV, { mission: MISSIONS[0] });
+      // Première soustraction posée du jeu : réponse et preuve saisies chiffre par chiffre.
+      const mV = MISSIONS.find(m => m.exercices.some(ex => ex.type === 'vertical' && ex.items[0].op === '-'));
+      const exV = mV.exercices.find(ex => ex.type === 'vertical' && ex.items[0].op === '-'), itV = exV.items[0], nV = nCols(itV);
+      const chiffres = v => String(v).padStart(nV, '0');
+      const bV = document.createElement('div'); sandbox.appendChild(bV);
+      const colV = T.vertical.render(exV, undefined, bV, { mission: mV });
       const typeRow = (row, digits) => digits.split('').forEach((d, c) => {
         const box = bV.querySelector(`.vd[data-i="0"][data-row="${row}"][data-c="${c}"]`); box.value = d;
         box.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      typeRow('r', '2435'); typeRow('p', '4805');
+      typeRow('r', chiffres(compute(itV))); typeRow('p', chiffres(itV.a));
       bV.querySelector('.btn-proof[data-i="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
       const v0 = colV()[0];
-      check(v0.r === '2435' && v0.proofOk === true, `Saisie posée : ${JSON.stringify(v0)}`);
-      typeRow('p', '4815');
+      check(parseNum(v0.r) === compute(itV) && v0.proofOk === true, `Saisie posée : ${JSON.stringify(v0)}`);
+      typeRow('p', chiffres(itV.a + 10));
       bV.querySelector('.btn-proof[data-i="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
       check(colV()[0].proofOk === false && bV.querySelector('.pmsg.warn'), 'Preuve fausse non signalée');
-      const exR = MISSIONS[4].exercices[3], bR = document.createElement('div'); sandbox.appendChild(bR);
-      const colR = T.repair.render(exR, undefined, bR, { mission: MISSIONS[4] });
-      bR.querySelector('.tok[data-i="0"][data-j="3"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      const inp = bR.querySelector('.tok-in'); inp.value = 'allés';
-      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      // Première phrase à réparer du jeu : chaque mot faux est touché puis réécrit.
+      const mR = MISSIONS.find(m => m.exercices.some(ex => ex.type === 'repair'));
+      const exR = mR.exercices.find(ex => ex.type === 'repair'), bR = document.createElement('div'); sandbox.appendChild(bR);
+      const colR = T.repair.render(exR, undefined, bR, { mission: mR });
+      const tS = tokenize(exR.items[0].s), tA = tokenize(exR.items[0].a);
+      tS.forEach((t, j) => {
+        if (t === tA[j]) return;
+        bR.querySelector(`.tok[data-i="0"][data-j="${j}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const inp = bR.querySelector('.tok-in'); inp.value = tA[j];
+        inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
       const r0 = T.repair.grade(exR, colR())[0];
       check(r0.ok, `Réparation d'un mot : « ${r0.given} »`);
     } catch (e) { check(false, 'Interactions fines : ' + e.message); }
@@ -1728,7 +1776,7 @@
       } catch (e) { check(false, `${where} : ${e.message}`); }
     });
     check(MISSIONS.every(m => S.missions[m.id] && S.missions[m.id].done), 'Parcours : les 10 missions ne sont pas toutes terminées');
-    try { showDiplome(); check(app.textContent.includes('10 missions secrètes'), 'Diplôme final absent'); } catch (e) { check(false, 'Diplôme : ' + e.message); }
+    try { showDiplome(); check(app.innerHTML.includes(TH.diplomeTexte) && app.querySelector('.d-name').textContent.includes(TH.prenom), 'Diplôme final absent'); } catch (e) { check(false, 'Diplôme : ' + e.message); }
     out.push(`INFO   parcours complet : ${totalStars()} étoiles, grade ${grade().nom}`);
     // Tableau de bord du parent : réponses gardées, objectifs, porte, relecture.
     const entrer = juste => {
@@ -1738,18 +1786,18 @@
     try {
       check(MISSIONS.every(m => essaisDe(m).length === 1), 'Travail : réponses non gardées pour chaque mission');
       MISSIONS.forEach(m => m.exercices.forEach((ex, k) => check(ex.obj.length && ex.obj.every(id => OBJ.some(o => o.id === id)), `M${m.id} ex${k + 1} : objectif absent ou inconnu`)));
-      check(OBJ.length === 16 && OBJ.every(o => MISSIONS.some(m => m.exercices.some(ex => ex.obj.includes(o.id)))), 'Objectifs : un objectif n\'est travaillé par aucun exercice');
+      check(OBJ.length > 0 && OBJ.every(o => MISSIONS.some(m => m.exercices.some(ex => ex.obj.includes(o.id)))), 'Objectifs : un objectif n\'est travaillé par aucun exercice');
       const imp = impactObjectifs();
       // Parcours : une erreur dans chaque exercice au 1er essai, tout réparé pendant la chasse.
-      const mal = imp.filter(r => r.o.id !== 4 && !(r.n > 0 && r.ok2 === r.n && r.ok1 < r.n)).map(r => r.o.id);
+      const mal = imp.filter(r => r.o.id !== TH.objLecture && !(r.n > 0 && r.ok2 === r.n && r.ok1 < r.n)).map(r => r.o.id);
       check(!mal.length, `Impact sur les objectifs inattendu : ${mal.join(', ')}`);
-      check(imp[3].pts.length === 10, 'Objectif lecture : scores de lecture absents');
+      check(imp.find(r => r.o.id === TH.objLecture).pts.length === 10, 'Objectif lecture : scores de lecture absents');
       parentOuvert = false; showParent();
       check(!!app.querySelector('.porte-screen') && !app.querySelector('.obj-card'), 'Porte parent : la zone s\'ouvre sans question');
       entrer(false);
       check(!!app.querySelector('.porte-screen'), 'Porte parent : un mauvais résultat ouvre la zone');
       entrer(true);
-      check(app.querySelectorAll('.obj-card').length === 16 && app.querySelectorAll('[data-voir]').length === 10, 'Tableau de bord : objectifs ou boutons Voir absents');
+      check(app.querySelectorAll('.obj-card').length === OBJ.length && !!app.querySelector('.obj-bilan') && app.querySelectorAll('[data-voir]').length === 10, 'Tableau de bord : objectifs ou boutons Voir absents');
       click('[data-voir="3"]');
       check(!!app.querySelector('.travail-screen') && !!app.querySelector('.travail-screen .r1') && !!app.querySelector('.travail-screen .res-row .badge.ok'), 'Relecture : premier essai ou réparation absents');
       MISSIONS.forEach(m => { showTravail(m.id); check(app.querySelectorAll('.travail-screen article.corr').length === m.exercices.length, `Relecture M${m.id} incomplète`); });
@@ -1764,16 +1812,18 @@
       click('[data-skip]'); click('[data-reward]');
       const e1 = essaisDe(MISSIONS[0]);
       check(e1.length === 2 && e1[1].pct === 100 && e1[0].pct < 100, 'Mission rejouée : essais mal gardés');
-      check(impactObjectifs()[0].ok1 < impactObjectifs()[0].n, 'Mission rejouée : le score des objectifs devrait rester celui de la 1re fois');
+      const o1 = impactObjectifs().find(r => MISSIONS[0].exercices.some(ex => GRADED(ex.type) && ex.obj.includes(r.o.id)));
+      check(o1.ok1 < o1.n, 'Mission rejouée : le score des objectifs devrait rester celui de la 1re fois');
     } catch (e) { check(false, 'Tableau de bord : ' + e.message); }
     // Mise à jour du jeu : une sauvegarde d'une version précédente se charge sans rien perdre.
     try {
-      const m3 = MISSIONS[2];
+      const m3 = MISSIONS[2], ans3 = m3.exercices.slice(0, 2).map(demoAnswers);
+      const lignes3 = m3.exercices.slice(0, 2).reduce((t, ex, k) => t + (GRADED(ex.type) ? T[ex.type].grade(ex, ans3[k]).length : 0), 0);
       const ancienne = {
         missions: { 1: { done: true, stars: 3, bonus: 1, date: '2026-12-18', pct: 83, lecture: { total: 5, lues: 5, forcees: 0, sansMicro: 0, questions: 1, comprises: 1 } },
                     2: { done: true, stars: 2, bonus: 0, date: '2026-12-19', pct: 64, lecture: { total: 4, lues: 3, forcees: 1, sansMicro: 0, questions: 0, comprises: 0 } } },
         fluence: { 1: 64, 2: 70 }, settings: { son: false, unParJour: true, voix: true },
-        encours: { idx: 2, id: 3, nEx: m3.exercices.length, ex: 2, phase: 'play', ecran: 'ex', answers: [['ثمن', 'باقٍ', 'ثمن'], ['1350']], lu: { 0: { s: 'ok' }, 1: { s: 'ok' } }, comp: { 1: { ok: true }, 2: { ok: true } }, hunt: [], hp: 0, valides: { 0: 1, 1: 1 }, elapsed: 300000 },
+        encours: { idx: 2, id: 3, nEx: m3.exercices.length, ex: 2, phase: 'play', ecran: 'ex', answers: ans3, lu: { 0: { s: 'ok' }, 1: { s: 'ok' } }, comp: { 1: { ok: true }, 2: { ok: true } }, hunt: [], hp: 0, valides: { 0: 1, 1: 1 }, elapsed: 300000 },
         journal: [{ d: '2026-12-18', m: 1, exos: 6, ms: 900000, fini: true, etoiles: 4 }, { d: '2026-12-19', m: 2, exos: 5, ms: 800000, fini: true, etoiles: 2 }, { d: '2026-12-20', m: 3, exos: 2, ms: 300000, fini: false }]
       };
       S = chargerEtat(JSON.stringify(ancienne));
@@ -1783,10 +1833,10 @@
       check(premiere.missions[1].done && premiere.settings.voix === true && Array.isArray(premiere.journal) && premiere.encours === null && premiere.travail,
         'Mise à jour depuis la 1re version : état incomplet');
       parentOuvert = true; showParent();
-      check(app.querySelectorAll('.obj-card').length === 16 && app.textContent.includes('non gardées') && app.textContent.includes('Missions 1, 2 : terminées avant') && !!app.querySelector('[data-voir="3"]'),
+      check(app.querySelectorAll('.obj-card').length === OBJ.length && app.textContent.includes('non gardées') && app.textContent.includes('Missions 1, 2 : terminées avant') && !!app.querySelector('[data-voir="3"]'),
         'Mise à jour : tableau de bord incomplet');
       click('[data-voir="3"]');
-      check(app.textContent.includes('Mission en cours') && app.textContent.includes('Pas encore fait') && app.querySelectorAll('.travail-screen .res-row').length === 4,
+      check(app.textContent.includes('Mission en cours') && app.textContent.includes('Pas encore fait') && app.querySelectorAll('.travail-screen .res-row').length === lignes3,
         'Mise à jour : relecture de la mission en cours');
       showMap(); click('[data-reprendre]'); passerPorte();
       check(run && run.idx === 2 && run.ex === 2 && !!app.querySelector('.ex-screen'), 'Mise à jour : la mission en cours ne reprend pas');

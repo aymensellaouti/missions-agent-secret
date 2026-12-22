@@ -1,6 +1,7 @@
 # Construit l'APK Android du jeu (Capacitor), le signe avec la clé d'Aymen, le teste
 # sur un émulateur et le met à disposition. Copié vers .github/workflows/apk.yml du
-# dépôt public par outils/publier.sh (source : apk/apk.yml du workspace Jarvis).
+# dépôt public par outils/publier.sh (source : moteur-missions/apk/apk.yml du workspace
+# Jarvis). Nom du fichier, identifiant et titre : apk/app.env, propre à chaque jeu.
 name: APK Android
 
 on:
@@ -41,25 +42,27 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          source apk/app.env
           echo "$KS_B64" | base64 -d > build-android/android/app/release.p12
           cd build-android/android
           ./gradlew --no-daemon assembleRelease
           rm -f app/release.p12
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/missions-agent-secret.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/$NOM.apk"
 
       - name: Vérifier la signature et les permissions
         run: |
+          source apk/app.env
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --verbose --print-certs missions-agent-secret.apk | tee verification.txt
-          "$BT/aapt" dump permissions missions-agent-secret.apk | tee -a verification.txt
+          "$BT/apksigner" verify --verbose --print-certs "$NOM.apk" | tee verification.txt
+          "$BT/aapt" dump permissions "$NOM.apk" | tee -a verification.txt
           if grep -q "android.permission.INTERNET" verification.txt; then echo "ECHEC : permission Internet présente"; exit 1; fi
           grep -q "RECORD_AUDIO" verification.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: missions-agent-secret-apk
+          name: apk
           path: |
-            missions-agent-secret.apk
+            *.apk
             verification.txt
 
       - name: Activer KVM (émulateur)
@@ -88,6 +91,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" missions-agent-secret.apk \
-            --title "Missions de l'Agent Skander 1.0.${{ github.run_number }}" \
+          source apk/app.env
+          gh release create "v1.0.${{ github.run_number }}" "$NOM.apk" \
+            --title "$TITRE 1.0.${{ github.run_number }}" \
             --notes "APK Android du jeu, signé. Installer : télécharger le fichier sur la tablette, l'ouvrir, autoriser l'installation depuis cette source si Android le demande. Le jeu fonctionne sans Internet."
