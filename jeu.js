@@ -7,7 +7,9 @@
  * Pages de démonstration (état en mémoire, rien n'est enregistré) :
  *   ?demo=map&done=3   ?demo=brief&m=1   ?demo=ex&m=1&e=0   ?demo=report&m=3
  *   ?demo=hunt&m=3     ?demo=correction&m=3   ?demo=reward&m=3
- *   ?demo=carnet&done=6   ?demo=parent   ?demo=diplome
+ *   ?demo=carnet&done=6   ?demo=parent&done=4   ?demo=diplome
+ *   ?demo=travail&m=3 (réponses gardées d'une mission)   ?demo=porte (entrée de la zone parent)
+ *   &encours : une mission commencée ; &ancien=2 : 2 missions finies avant le tableau de bord
  *   ?demo=lecture&m=1&e=1&etat=attente|ecoute|echec|force|ok|sansmicro
  *   ?demo=question&m=1&e=1&etat=attente|aide
  * Autotest des données et des correcteurs : ?autotest
@@ -67,13 +69,25 @@
   /* ------------------------------------------------------------------ */
   // encours : mission commencée et pas finie (reprise après fermeture de l'appli).
   // journal : travail réalisé, une ligne par jour et par mission.
-  const fresh = () => ({ missions: {}, fluence: {}, settings: { son: true, unParJour: false, voix: true }, encours: null, journal: [] });
+  // travail : réponses de chaque mission terminée (premier essai et après la chasse),
+  //           pour que le parent puisse les revoir. Le 1er essai est toujours gardé.
+  // Toute nouvelle donnée s'AJOUTE à la sauvegarde : une sauvegarde d'une version
+  // précédente doit toujours se charger sans rien perdre (testé par l'autotest).
+  const fresh = () => ({ missions: {}, fluence: {}, settings: { son: true, unParJour: false, voix: true }, encours: null, journal: [], travail: {} });
+  function chargerEtat(raw) {
+    const s = Object.assign(fresh(), JSON.parse(raw));
+    s.settings = Object.assign(fresh().settings, s.settings);
+    ['missions', 'fluence', 'travail'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
+    if (!Array.isArray(s.journal)) s.journal = [];
+    return s;
+  }
   let S = fresh();
   if (!DEMO) {
-    try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* mémoire seule */ }
+    try { const raw = localStorage.getItem(KEY); if (raw) S = chargerEtat(raw); } catch (e) { /* mémoire seule */ }
   }
   function save() { if (DEMO) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* mémoire seule */ } }
   const mState = id => S.missions[id] || {};
+  const travailDe = id => { if (!S.travail || typeof S.travail !== 'object') S.travail = {}; return (S.travail[id] = Array.isArray(S.travail[id]) ? S.travail[id] : []); };
   const totalStars = () => Object.values(S.missions).reduce((t, m) => t + (m.stars || 0) + (m.bonus || 0), 0);
   function gradeOf(t) { let g = D.GRADES[0]; D.GRADES.forEach(x => { if (t >= x.min) g = x; }); return g; }
   const grade = () => gradeOf(totalStars());
@@ -625,6 +639,7 @@
   }
   function showMap(opt) {
     opt = opt || {};
+    parentOuvert = false; // la porte de la zone parent se referme en revenant au jeu
     if (run) sauverEnSortant();
     run = null;
     const ec = enCours();
@@ -1022,6 +1037,21 @@
     el.querySelector('[data-skip]').onclick = () => { run.final = run.first; showCorrection(); };
   }
 
+  // Lignes de résultat d'un exercice corrigé. avecPremier : montre aussi la réponse du
+  // premier essai quand elle diffère (écran du parent).
+  function resRows(first, final, avecPremier) {
+    const vide = g => (g === '' ? '<i class="muted">vide</i>' : esc(g));
+    return '<div class="res">' + final.map((r, j) => {
+      const r1 = first[j] || r, fixed = !r1.ok && r.ok, fl = r.dir === 'rtl' ? '←' : '→';
+      const premier = avecPremier && !r1.ok && r1.given !== r.given
+        ? `<span class="r1">1er essai : <s>${vide(r1.given)}</s></span>` : '';
+      return `<div class="res-row ${r.ok ? 'ok' : 'ko'}" dir="${r.dir}"><span class="mark">${r.ok ? '✔' : '✘'}</span>
+            <span class="rq">${rich(r.q)}</span>
+            <span class="ra">${r.ok ? `<b>${esc(r.exp)}</b>` : `<s>${vide(r.given)}</s> ${fl} <b>${esc(r.exp)}</b>`}</span>
+            ${premier}${fixed ? '<span class="badge ok">🔍 réparée seul</span>' : ''}</div>`;
+    }).join('') + '</div>';
+  }
+
   function showCorrection() {
     const m = run.m;
     run.ecran = 'correction'; saveRun();
@@ -1029,14 +1059,7 @@
       const dir = ex.rtl ? 'rtl' : 'ltr';
       let inner = '';
       if (GRADED(ex.type)) {
-        inner = '<div class="res">' + run.final[k].map((r, j) => {
-          const fixed = !run.first[k][j].ok && r.ok;
-          const given = r.given === '' ? '<i class="muted">vide</i>' : esc(r.given);
-          return `<div class="res-row ${r.ok ? 'ok' : 'ko'}" dir="${r.dir}"><span class="mark">${r.ok ? '✔' : '✘'}</span>
-            <span class="rq">${rich(r.q)}</span>
-            <span class="ra">${r.ok ? `<b>${esc(r.exp)}</b>` : `<s>${given}</s> ${r.dir === 'rtl' ? '←' : '→'} <b>${esc(r.exp)}</b>`}</span>
-            ${fixed ? '<span class="badge ok">🔍 réparée seul</span>' : ''}</div>`;
-        }).join('') + '</div>';
+        inner = resRows(run.first[k], run.final[k], false);
       } else if (ex.type === 'reading') {
         const n = S.fluence[m.id];
         inner = `<p>${n ? `Score : <b>${n} mots</b> en 1 minute. ${n >= 90 ? '🏆 Objectif de fin d\'année atteint !' : n >= 75 ? '🎯 Objectif du moment atteint !' : 'Objectif : 75 mots.'}` : 'Score non saisi (zone parent de la lecture chrono).'}</p>`;
@@ -1081,6 +1104,10 @@
     const firstTime = !prev.done;
     const lec = lectureStats();
     S.missions[m.id] = { done: true, stars: Math.max(prev.stars || 0, s), bonus: Math.max(prev.bonus || 0, bonus), date: today(), pct: Math.round(pct * 100), lecture: lec || prev.lecture };
+    // Réponses gardées pour le parent : le 1er essai de la mission et les 3 derniers.
+    const essais = travailDe(m.id);
+    essais.push({ d: today(), nEx: m.exercices.length, a1: deepCopy(run.firstAnswers || run.answers), a2: deepCopy(run.answers), flu: S.fluence[m.id] || null, ms: Date.now() - run.t0, etoiles: s + bonus, pct: Math.round(pct * 100) });
+    if (essais.length > 4) essais.splice(1, 1);
     compterTemps();
     const jl = journalLigne(m.id); jl.fini = true; jl.etoiles = s + bonus;
     run.fini = true; S.encours = null;
@@ -1147,6 +1174,7 @@
 
   function showCarnet() {
     if (!leaveRunOk()) return;
+    parentOuvert = false;
     const ng = nextGrade();
     screen(`<h1>📒 Le carnet de l'agent</h1>
       <div class="card"><div class="carnet-grade"><span class="badge-big">🕵️</span><div><b>${grade().nom}</b><br>⭐ ${totalStars()} étoiles${ng ? ` · prochain grade : ${ng.nom} (${ng.min} ⭐)` : ''}</div></div>
@@ -1162,9 +1190,194 @@
       <div class="actions"><button class="btn primary" data-map="1">🗺️ Carte</button></div>`, 'carnet-screen')
       .querySelector('[data-map]').onclick = () => showMap();
   }
+  /* ------------------------------------------------------------------ */
+  /* Tableau de bord du parent : objectifs du cahier, réponses gardées    */
+  /* ------------------------------------------------------------------ */
+  const OBJ = D.OBJECTIFS || [];
+  const NATURE = { C: 'connaissance', P: 'technique à automatiser', A: 'attention', L: 'lecture de consigne', F: 'fluence' };
+  const natureTxt = n => String(n).split('+').map(x => NATURE[x] || x).join(' + ');
+  const PRIO = { haute: 'Priorité haute', moyenne: 'Priorité moyenne', basse: 'Priorité basse' };
+  // Objectifs d'un item : ceux de l'item s'il en a ; dans une opération posée, la soustraction
+  // compte pour l'objectif 1 et l'addition pour le 8 ; sinon ceux de l'exercice.
+  function objItem(ex, j) {
+    const it = ex.items && ex.items[j];
+    if (it && it.obj) return it.obj;
+    if (ex.type === 'vertical' && it) { const o = it.op === '-' ? 1 : 8; if (ex.obj.includes(o)) return [o]; }
+    return ex.obj || [];
+  }
+  // Essais gardés d'une mission, si le contenu n'a pas changé depuis (même nombre d'exercices).
+  const essaisDe = m => ((S.travail || {})[m.id] || []).filter(e => e && e.nEx === m.exercices.length);
+  const gradeEssai = (m, ans) => m.exercices.map((ex, k) => (GRADED(ex.type) ? T[ex.type].grade(ex, ans && ans[k]) : null));
+  const pc = (a, n) => (n ? Math.round(100 * a / n) : 0);
+  const couleur = (p, vert, jaune) => (p >= vert ? 'vert' : p >= jaune ? 'jaune' : 'rouge');
+
+  // Pour chaque objectif : réponses justes du premier coup et après la chasse, mission par
+  // mission (1re fois que la mission a été faite : une mission rejouée ne gonfle pas le score).
+  function impactObjectifs() {
+    const R = {};
+    OBJ.forEach(o => { R[o.id] = { o, n: 0, ok1: 0, ok2: 0, pts: [], missions: [], ancien: 0, extra: '' }; });
+    MISSIONS.forEach(m => {
+      const touches = new Set();
+      m.exercices.forEach(ex => ex.obj.forEach(id => touches.add(id)));
+      touches.forEach(id => { if (R[id]) R[id].missions.push(m.id); });
+      const e = essaisDe(m)[0];
+      if (!e) { if (mState(m.id).done) touches.forEach(id => { if (R[id]) R[id].ancien++; }); return; }
+      const g1 = gradeEssai(m, e.a1), g2 = gradeEssai(m, e.a2), par = {};
+      const add = (id, a, b) => { const p = par[id] || (par[id] = { n: 0, ok1: 0, ok2: 0 }); p.n++; if (a) p.ok1++; if (b) p.ok2++; };
+      m.exercices.forEach((ex, k) => {
+        if (g1[k]) g1[k].forEach((r, j) => objItem(ex, j).forEach(id => add(id, r.ok, g2[k][j].ok)));
+        else if (ex.type === 'paper') { // compte seulement si le parent a coché la vérification
+          const a = e.a2 && e.a2[k];
+          if (a && Array.isArray(a.checks) && a.checks.some(Boolean)) ex.checklist.forEach((c, j) => ex.obj.forEach(id => add(id, !!a.checks[j], !!a.checks[j])));
+        }
+      });
+      Object.keys(par).forEach(id => {
+        const r = R[id], p = par[id]; if (!r) return;
+        r.n += p.n; r.ok1 += p.ok1; r.ok2 += p.ok2; r.pts.push({ mid: m.id, n: p.n, ok1: p.ok1, pct: pc(p.ok1, p.n) });
+      });
+    });
+    if (R[4]) R[4].pts = MISSIONS.filter(m => S.fluence[m.id] > 0).map(m => ({ mid: m.id, val: S.fluence[m.id] }));
+    const lec = MISSIONS.map(m => mState(m.id).lecture).filter(Boolean);
+    const somme = k => lec.reduce((t, l) => t + (l[k] || 0), 0);
+    if (R[6] && somme('total')) R[6].extra = `🎙️ Consignes lues à voix haute : ${somme('lues')} sur ${somme('total')}.`;
+    if (R[3] && somme('questions')) R[3].extra = `🤔 « Qu'est-ce qu'on te demande ? » : ${somme('comprises')} bonne${somme('comprises') > 1 ? 's' : ''} réponse${somme('comprises') > 1 ? 's' : ''} sur ${somme('questions')}.`;
+    return OBJ.map(o => R[o.id]);
+  }
+  function etatObjectif(r) {
+    if (r.o.id === 4) {
+      const last = r.pts.length ? r.pts[r.pts.length - 1].val : null;
+      if (last == null) return { cls: 'gris', txt: '⚪ pas encore mesuré' };
+      if (last >= 90) return { cls: 'vert', txt: '🟢 objectif de fin d\'année atteint' };
+      if (last >= 75) return { cls: 'vert', txt: '🟢 objectif du moment atteint' };
+      return { cls: last >= 60 ? 'jaune' : 'rouge', txt: `${last >= 60 ? '🟡' : '🔴'} à poursuivre : dernier score ${last} mots` };
+    }
+    if (!r.n) return { cls: 'gris', txt: r.ancien ? '⚪ travaillé, réponses non gardées' : '⚪ pas encore travaillé' };
+    // Deux dernières missions qui travaillent l'objectif : « réussi » demande 85 % ensemble,
+    // et aucune des deux sous 60 % (un échec récent ne se cache pas derrière une moyenne).
+    const rec = r.pts.slice(-2), p = pc(rec.reduce((t, x) => t + x.ok1, 0), rec.reduce((t, x) => t + x.n, 0));
+    const peu = r.n < 5 ? ' (peu de réponses)' : '';
+    if (p >= 85 && rec.every(x => x.pct >= 60)) return { cls: 'vert', txt: '🟢 réussi' + peu };
+    if (p >= 60) return { cls: 'jaune', txt: '🟡 encore fragile' + peu };
+    return { cls: 'rouge', txt: '🔴 à retravailler' + peu };
+  }
+  function carteObjectif(r) {
+    const o = r.o, et = etatObjectif(r);
+    let mesure = '';
+    if (o.id === 4) {
+      if (r.pts.length) mesure = `<div class="obj-evol">${r.pts.map(p => `<span class="pt ${couleur(p.val, 75, 60)}">M${p.mid} : ${p.val} mots</span>`).join('')}</div>`;
+    } else if (r.n) {
+      mesure = `<div class="obj-mes"><span>Premier coup</span><span class="obj-bar"><span style="width:${pc(r.ok1, r.n)}%"></span></span><b>${pc(r.ok1, r.n)} %</b>
+          <span>Après la chasse</span><span class="obj-bar b2"><span style="width:${pc(r.ok2, r.n)}%"></span></span><b>${pc(r.ok2, r.n)} %</b></div>
+        <div class="obj-evol">${r.pts.map(p => `<span class="pt ${couleur(p.pct, 85, 60)}">M${p.mid} : ${p.pct} %</span>`).join('')}</div>`;
+    }
+    return `<div class="obj-card"><div class="obj-h"><span class="obj-num">${o.id}</span><b>${esc(o.titre)}</b></div>
+      <div class="obj-tags"><span class="tag">${esc(o.domaine)}</span><span class="tag">${esc(natureTxt(o.nature))}</span></div>
+      <div class="obj-etat ${et.cls}">${et.txt}</div>${mesure}${r.extra ? `<p class="small">${r.extra}</p>` : ''}
+      <p class="muted small">Missions ${r.missions.join(', ')} · ${esc(o.routine)}</p></div>`;
+  }
+
+  // Porte de la zone parent : une multiplication que l'enfant de 3e année ne sait pas encore faire.
+  let parentOuvert = false;
+  function showPorteParent() {
+    const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
+    const el = screen(`<h1>⚙️ Zone parent</h1>
+      <div class="card porte"><p>Cette zone est réservée aux adultes : on y trouve les réponses, le suivi et les réglages.</p>
+        <p class="porte-q">Pour entrer : <b>${a} × ${b}</b> = <input class="in-num" inputmode="numeric" autocomplete="off" data-porte="1" aria-label="résultat"></p>
+        <div class="actions"><button class="btn ghost" data-map="1">🗺️ Carte</button><button class="btn primary" data-entrer="1">Entrer</button></div></div>`, 'porte-screen');
+    const inp = el.querySelector('[data-porte]');
+    const go = () => {
+      if (parseNum(inp.value) === a * b) { parentOuvert = true; showParent(); return; }
+      SFX.warn(); toast('Ce n\'est pas le bon résultat.', 'warn'); showPorteParent();
+    };
+    el.querySelector('[data-entrer]').onclick = go;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    el.querySelector('[data-map]').onclick = () => showMap();
+    if (!DEMO) setTimeout(() => inp.focus(), 50);
+  }
+
+  // Relecture du travail d'une mission : chaque exercice, la réponse du premier essai, la
+  // réponse après la chasse et la bonne réponse. quel : numéro d'essai, ou 'encours'.
+  function showTravail(mid, quel) {
+    const m = MISSIONS.find(x => x.id === mid); if (!m) return showParent();
+    const essais = essaisDe(m), ec = enCours() && enCours().id === mid ? enCours() : null;
+    if (quel == null) quel = essais.length ? essais.length - 1 : 'encours';
+    if (quel === 'encours' && !ec) quel = essais.length - 1;
+    let a1, a2, flu, valides = null, entete;
+    if (quel === 'encours') {
+      a2 = ec.answers || []; a1 = ec.firstAnswers || a2; flu = S.fluence[mid];
+      if (!ec.first) valides = ec.valides || {};
+      entete = `<p>⏸ <b>Mission en cours</b> : ${etapeEnCours(ec)}. Réponses provisoires : la mission n'est pas terminée.</p>`;
+    } else {
+      const e = essais[quel]; if (!e) return showParent();
+      a1 = e.a1; a2 = e.a2; flu = e.flu;
+      const g = gradeEssai(m, a2).filter(Boolean).flat();
+      entete = `<p>✅ Terminée le <b>${dateCourte(e.d)}</b> · ⭐ ${e.etoiles} · premier coup : <b>${e.pct} %</b> · après la chasse : <b>${pc(g.filter(x => x.ok).length, g.length)} %</b> · ⏱ ${duree(e.ms)}</p>`;
+    }
+    const onglets = essais.map((e, i) => ({ k: i, lab: `${i === 0 ? '1re fois' : 'Rejouée'} · ${dateCourte(e.d)}` })).concat(ec ? [{ k: 'encours', lab: '⏸ En cours' }] : []);
+    const g1 = gradeEssai(m, a1), g2 = gradeEssai(m, a2);
+    const cards = m.exercices.map((ex, k) => {
+      const dir = ex.rtl ? 'rtl' : 'ltr';
+      const objs = ex.obj.map(id => OBJ.find(o => o.id === id)).filter(Boolean).map(o => `<span class="tag obj">🎯 ${o.id}. ${esc(o.titre)}</span>`).join('');
+      let inner, bilan = '';
+      if (valides && !valides[k]) inner = '<p class="muted">Pas encore fait.</p>';
+      else if (GRADED(ex.type)) {
+        const e1 = g1[k].filter(r => !r.ok).length, e2 = g2[k].filter(r => !r.ok).length;
+        // Mission pas encore corrigée : les erreurs sont celles « pour l'instant ».
+        const provisoire = quel === 'encours' && !ec.first;
+        bilan = provisoire ? (e2 ? `<span class="badge err">${plural(e2, 'erreur')} pour l'instant</span>` : '<span class="badge ok">✔ tout juste pour l\'instant</span>')
+          : !e1 ? '<span class="badge ok">✔ tout juste du premier coup</span>'
+          : `<span class="badge ${e2 ? 'err' : 'ok'}">${plural(e1, 'erreur')} au premier essai · ${e2 ? `${e2} restante${e2 > 1 ? 's' : ''}` : 'toutes réparées'}</span>`;
+        inner = resRows(g1[k], g2[k], true);
+      } else if (ex.type === 'reading') {
+        inner = `<p>${flu ? `Score : <b>${flu} mots</b> en 1 minute.` : 'Score non saisi.'}</p>`;
+      } else {
+        const a = a2[k] || {}, checks = Array.isArray(a.checks) ? a.checks : [];
+        inner = `<p>${a.done ? '✅ Fait sur le cahier.' : '⏳ Pas indiqué comme fait.'}</p>` + (checks.some(Boolean)
+          ? `<div class="checks" dir="${dir}">${ex.checklist.map((c, j) => `<span class="${checks[j] ? 'ok' : 'ko'}">${checks[j] ? '✔' : '✘'} ${esc(c)}</span>`).join('')}</div>`
+          : '<p class="muted small">Vérification du parent pas encore cochée.</p>');
+      }
+      const notes = [ex.note].concat(GRADED(ex.type) && ex.items ? ex.items.map(it => it.note) : []).filter(Boolean);
+      return `<article class="card corr k-${ex.kind}"><header class="ex-head" dir="${dir}"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2></header>
+        <div class="bilan-ex" dir="ltr">${bilan}<span class="obj-tags">${objs}</span></div>${inner}
+        ${notes.length ? `<details class="parent"><summary>👨 Pièges fréquents</summary>${notes.map(n => `<p>${esc(n)}</p>`).join('')}</details>` : ''}</article>`;
+    }).join('');
+    const el = screen(`<div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">Mission ${m.id} · le travail de l'agent</div><h1>${esc(m.titre)}</h1></div></div>
+      <div class="card travail-entete">${entete}
+        ${onglets.length > 1 ? `<div class="onglets">${onglets.map(o => `<button type="button" class="btn small${o.k === quel ? ' primary' : ' ghost'}" data-essai="${o.k}">${o.lab}</button>`).join('')}</div>` : ''}
+        <p class="muted small">✔ juste · ✘ faux, avec la bonne réponse · « 1er essai » : sa réponse avant la chasse aux erreurs.</p></div>
+      ${cards}<div class="actions"><button class="btn primary" data-retour="1">← Tableau de bord</button></div>`, 'travail-screen');
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-essai]'); if (!b) return;
+      showTravail(mid, b.dataset.essai === 'encours' ? 'encours' : +b.dataset.essai);
+    });
+    el.querySelector('[data-retour]').onclick = () => showParent();
+  }
+
   function showParent() {
     if (!leaveRunOk()) return;
+    if (!parentOuvert && !params.has('demo')) return showPorteParent();
+    const r = travailResume(), ec = enCours(), imp = impactObjectifs();
+    const tuile = (ico, val, lab) => `<div class="tuile"><span class="t-ico">${ico}</span><b>${val}</b><small>${lab}</small></div>`;
+    const sansDetail = MISSIONS.filter(m => mState(m.id).done && !essaisDe(m).length).map(m => m.id);
+    const voir = m => (essaisDe(m).length || (ec && ec.id === m.id) ? `<button type="button" class="btn tiny" data-voir="${m.id}">👁 Voir</button>`
+      : (mState(m.id).done ? '<span class="muted small">non gardées</span>' : '-'));
     const el = screen(`<h1>⚙️ Zone parent</h1>
+      <div class="card"><h3>📊 Vue d'ensemble</h3><div class="tuiles">
+        ${tuile('🏁', `${r.finies} / 10`, 'missions terminées')}${tuile('✏️', r.exos, 'exercices faits')}${tuile('📅', r.jours, 'jours de travail')}
+        ${tuile('⏱', duree(r.ms), 'de travail')}${tuile('⭐', totalStars(), 'étoiles · ' + grade().nom)}${tuile('📖', bestFluence() ? bestFluence() + ' mots' : '-', 'meilleure lecture en 1 min')}</div>
+        ${ec ? `<p class="reprise-note">⏸ Mission ${ec.id} en cours : ${etapeEnCours(ec)}.</p>` : ''}</div>
+      <div class="card"><h3>🎯 Objectifs du cahier</h3>
+        <p>Ces objectifs viennent de l'évaluation du 1er trimestre, qui a servi à construire les missions. Chacun a une priorité et une nature de difficulté. Pour chacun : les réponses justes du premier coup, puis après la chasse aux erreurs, et l'évolution mission par mission.</p>
+        ${sansDetail.length ? `<p class="muted small">Mission${sansDetail.length > 1 ? 's' : ''} ${sansDetail.join(', ')} : terminée${sansDetail.length > 1 ? 's' : ''} avant cette version du jeu, réponses non gardées. Elle${sansDetail.length > 1 ? 's' : ''} ne compte${sansDetail.length > 1 ? 'nt' : ''} pas dans les pourcentages ; étoiles, premier coup et lecture restent dans le tableau des missions.</p>` : ''}
+        ${['haute', 'moyenne', 'basse'].map(p => `<h4 class="obj-prio ${p}">${PRIO[p]}</h4><div class="obj-grid">${imp.filter(x => x.o.priorite === p).map(carteObjectif).join('')}</div>`).join('')}
+        <p class="muted small">L'état se calcule sur les deux dernières missions qui travaillent l'objectif. 🟢 réussi : au moins 85 % juste du premier coup, sans mission sous 60 % · 🟡 encore fragile : au moins 60 % · 🔴 à retravailler : moins de 60 %. Les tâches sur papier comptent quand vous avez coché leur vérification.</p></div>
+      <div class="card"><h3>📂 Le travail de chaque mission</h3>
+        <div class="tscroll"><table class="ptable"><tr><th>Mission</th><th>Réponses</th><th>Étoiles</th><th>Premier coup</th><th>Lecture</th><th>Consignes lues</th><th>Questions comprises</th></tr>
+        ${MISSIONS.map(m => { const s = mState(m.id), l = s.lecture; return `<tr><td>${m.id}. ${esc(m.titre)}</td><td>${voir(m)}</td><td>${s.done ? '★'.repeat(s.stars) + (s.bonus ? ` +${s.bonus}` : '') : (ec && ec.id === m.id ? '⏸ en cours' : '-')}</td><td>${s.done ? s.pct + ' %' : '-'}</td><td>${S.fluence[m.id] || '-'}</td><td>${l && l.total ? `${l.lues}/${l.total}${l.forcees ? ` <span class="muted small">(${l.forcees} passée${l.forcees > 1 ? 's' : ''})</span>` : ''}${l.sansMicro ? ` <span class="muted small">(${l.sansMicro} sans micro)</span>` : ''}` : '-'}</td><td>${l && l.questions ? `${l.comprises}/${l.questions}` : '-'}</td></tr>`; }).join('')}</table></div>
+        <p class="muted small">« 👁 Voir » : chaque exercice avec sa réponse, celle du premier essai et la bonne réponse. «&nbsp;Consignes lues&nbsp;» : lues assez longtemps au micro. «&nbsp;Passée&nbsp;» : deux essais trop courts, l'exercice s'est ouvert quand même. «&nbsp;Questions comprises&nbsp;» : bonne réponse à «&nbsp;Qu'est-ce qu'on te demande&nbsp;?&nbsp;» en deux essais au plus.</p></div>
+      <div class="card"><h3>🗓️ Travail réalisé</h3>
+        <div class="tscroll">${travailTable(60)}</div>
+        <p class="muted small">Tout est enregistré sur cet appareil au fil de l'eau : une mission interrompue (appli fermée, retour à la carte) reprend là où elle s'était arrêtée. Le temps compte les minutes passées dans les missions (une pause de plus de 5 minutes n'est pas comptée).</p></div>
       <div class="card"><h3>Réglages</h3>
         <label class="chk"><input type="checkbox" data-set="son"${S.settings.son ? ' checked' : ''}> Sons du jeu</label>
         <label class="chk"><input type="checkbox" data-set="unParJour"${S.settings.unParJour ? ' checked' : ''}> Une seule nouvelle mission par jour (limite le temps d'écran)</label>
@@ -1173,18 +1386,12 @@
         <p>Une mission par jour pendant les vacances, puis deux ou trois par semaine. Compter 15 à 20 minutes. Les rédactions, la dictée et la copie se font sur le cahier papier : l'écran sert aux exercices qui se corrigent seuls.</p>
         <p>À la fin d'une mission, le jeu annonce seulement le nombre d'erreurs par exercice. Skander part à leur recherche (chasse aux erreurs) ; chaque erreur retrouvée seul rapporte une étoile bonus (2 au maximum par mission, pour qu'il ne soit jamais rentable de se tromper exprès). Puis la correction complète s'affiche, avec des notes pour vous.</p>
         <p>Étoiles : 1 pour la mission terminée, 1 si 70 % est juste du premier coup, 1 si tout est réparé à la fin. Grades : 10 ⭐ Agent junior, 20 ⭐ Agent confirmé, 30 ⭐ Agent spécial.</p>
-        <p>🎙️ Lecture des consignes : avant chaque exercice, Skander lit la consigne à voix haute. Le micro mesure seulement qu'il parle assez longtemps pour la longueur du texte : <b>aucun son n'est enregistré ni conservé</b>, rien ne quitte l'appareil. Après deux essais trop courts, l'exercice s'ouvre quand même et c'est noté ci-dessous. Sans micro, il lit la consigne à un adulte. Pour les problèmes, une mini-question « Qu'est-ce qu'on te demande ? » vérifie qu'il a compris ce qu'il faut trouver.</p>
+        <p>🎙️ Lecture des consignes : avant chaque exercice, Skander lit la consigne à voix haute. Le micro mesure seulement qu'il parle assez longtemps pour la longueur du texte : <b>aucun son n'est enregistré ni conservé</b>, rien ne quitte l'appareil. Après deux essais trop courts, l'exercice s'ouvre quand même et c'est noté dans le tableau des missions. Sans micro, il lit la consigne à un adulte. Pour les problèmes, une mini-question « Qu'est-ce qu'on te demande ? » vérifie qu'il a compris ce qu'il faut trouver.</p>
         <p>Lecture chrono : lancez le chrono, comptez les mots lus correctement (le nombre gris en fin de ligne aide) et saisissez le score dans la zone parent de l'exercice.</p></div>
-      <div class="card"><h3>🗓️ Travail réalisé</h3>${(r => r.vide ? '' : `<p>${plural(r.jours, 'jour')} de travail · ${plural(r.exos, 'exercice')} faits · ${r.finies} mission${r.finies > 1 ? 's' : ''} terminée${r.finies > 1 ? 's' : ''} sur 10 · ${duree(r.ms)} au total</p>`)(travailResume())}
-        ${travailTable(60)}
-        <p class="muted small">Tout est enregistré sur cet appareil au fil de l'eau : une mission interrompue (appli fermée, retour à la carte) reprend là où elle s'était arrêtée. Le temps compte les minutes passées dans les missions (une pause de plus de 5 minutes n'est pas comptée).</p></div>
-      <div class="card"><h3>Progression</h3>
-        <table class="ptable"><tr><th>Mission</th><th>Étoiles</th><th>Premier coup</th><th>Lecture</th><th>Consignes lues</th><th>Questions comprises</th></tr>
-        ${MISSIONS.map(m => { const s = mState(m.id), l = s.lecture; return `<tr><td>${m.id}. ${esc(m.titre)}</td><td>${s.done ? '★'.repeat(s.stars) + (s.bonus ? ` +${s.bonus}` : '') : (enCours() && enCours().id === m.id ? '⏸ en cours' : '-')}</td><td>${s.done ? s.pct + ' %' : '-'}</td><td>${S.fluence[m.id] || '-'}</td><td>${l && l.total ? `${l.lues}/${l.total}${l.forcees ? ` <span class="muted small">(${l.forcees} passée${l.forcees > 1 ? 's' : ''})</span>` : ''}${l.sansMicro ? ` <span class="muted small">(${l.sansMicro} sans micro)</span>` : ''}` : '-'}</td><td>${l && l.questions ? `${l.comprises}/${l.questions}` : '-'}</td></tr>`; }).join('')}</table>
-        <p class="muted small">«&nbsp;Consignes lues&nbsp;» : lues assez longtemps au micro. «&nbsp;Passée&nbsp;» : deux essais trop courts, l'exercice s'est ouvert quand même. «&nbsp;Questions comprises&nbsp;» : bonne réponse à «&nbsp;Qu'est-ce qu'on te demande&nbsp;?&nbsp;» en deux essais au plus.</p>
-        <button class="btn danger" data-reset="1">Effacer toute la progression</button></div>
+      <div class="card"><button class="btn danger" data-reset="1">Effacer toute la progression</button></div>
       <div class="actions"><button class="btn primary" data-map="1">🗺️ Carte</button></div>`, 'parent-screen');
     el.addEventListener('change', e => { const k = e.target.dataset.set; if (k) { S.settings[k] = e.target.checked; save(); updateHeader(); } });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-voir]'); if (b) showTravail(+b.dataset.voir); });
     el.querySelector('[data-reset]').onclick = () => {
       if (window.confirm('Effacer toutes les étoiles, missions, scores de lecture et tout le travail enregistré ?')) { S = fresh(); save(); showMap(); toast('Progression effacée.', 'info'); }
     };
@@ -1237,15 +1444,30 @@
     }
     return a;
   }
-  function seedDone(n) { for (let k = 0; k < n; k++) { S.missions[MISSIONS[k].id] = { done: true, stars: k % 3 === 2 ? 2 : 3, bonus: k % 2, date: '2026-12-01', pct: 80 + k, lecture: { total: 6, lues: 6 - (k % 2), forcees: k % 2, sansMicro: 0, questions: 1 + (k % 2), comprises: 1 } }; S.fluence[MISSIONS[k].id] = 62 + k * 3; S.journal.push({ d: `2026-12-${String(8 + k).padStart(2, '0')}`, m: MISSIONS[k].id, exos: MISSIONS[k].exercices.length, ms: (14 + k) * 60000, fini: true, etoiles: (k % 3 === 2 ? 2 : 3) + k % 2 }); } }
+  // Missions terminées pour les démos, avec des réponses gardées (sauf les &ancien=n premières,
+  // comme une sauvegarde faite avant le tableau de bord).
+  function seedDone(n) {
+    const ancien = +params.get('ancien') || 0;
+    for (let k = 0; k < n; k++) {
+      const m = MISSIONS[k], d = `2026-12-${String(8 + k).padStart(2, '0')}`;
+      S.missions[m.id] = { done: true, stars: k % 3 === 2 ? 2 : 3, bonus: k % 2, date: d, pct: 80 + k, lecture: { total: 6, lues: 6 - (k % 2), forcees: k % 2, sansMicro: 0, questions: 1 + (k % 2), comprises: 1 } };
+      S.fluence[m.id] = 62 + k * 3;
+      S.journal.push({ d, m: m.id, exos: m.exercices.length, ms: (14 + k) * 60000, fini: true, etoiles: (k % 3 === 2 ? 2 : 3) + k % 2 });
+      if (k < ancien) continue;
+      const juste = ex => deepCopy(T[ex.type].correct(ex));
+      S.travail[m.id] = [{ d, nEx: m.exercices.length, flu: S.fluence[m.id], ms: (14 + k) * 60000, etoiles: 3, pct: 80 + k,
+        a1: m.exercices.map((ex, j) => ((j + k) % 3 === 0 ? demoAnswers(ex) : juste(ex))),
+        a2: m.exercices.map((ex, j) => ((j + k) % 6 === 0 ? demoAnswers(ex) : juste(ex))) }];
+    }
+  }
   const toutLu = m => Object.fromEntries(m.exercices.map((ex, k) => [k, { s: 'ok', ok: true, essais: 1 }]));
   function demo(what) {
     const mi = Math.max(0, Math.min(9, (+params.get('m') || 1) - 1));
-    seedDone(+params.get('done') || (['brief', 'ex', 'report', 'hunt', 'correction', 'reward'].includes(what) ? mi : 0));
+    seedDone(+params.get('done') || (['brief', 'ex', 'report', 'hunt', 'correction', 'reward'].includes(what) ? mi : what === 'travail' ? mi + 1 : 0));
     // ?encours : une mission commencée (exercice 4), pour voir la reprise sur la carte et le journal.
     if (params.has('encours')) {
       const i = Math.min(9, +params.get('done') || 0), m = MISSIONS[i];
-      S.encours = { idx: i, id: m.id, nEx: m.exercices.length, ex: 3, phase: 'play', ecran: 'ex', answers: [], lu: { 0: { s: 'ok' }, 1: { s: 'ok' }, 2: { s: 'ok' } }, comp: {}, hunt: [], hp: 0, valides: { 0: 1, 1: 1, 2: 1 }, elapsed: 7 * 60000 };
+      S.encours = { idx: i, id: m.id, nEx: m.exercices.length, ex: 3, phase: 'play', ecran: 'ex', answers: m.exercices.slice(0, 3).map(demoAnswers), lu: { 0: { s: 'ok' }, 1: { s: 'ok' }, 2: { s: 'ok' } }, comp: {}, hunt: [], hp: 0, valides: { 0: 1, 1: 1, 2: 1 }, elapsed: 7 * 60000 };
       S.journal.push({ d: '2026-12-21', m: m.id, exos: 3, ms: 7 * 60000, fini: false });
     }
     const fakeRun = () => {
@@ -1271,6 +1493,8 @@
       case 'reward': fakeRun(); run.final = gradeAll(MISSIONS[mi].exercices.map(ex => T[ex.type].correct(ex))); return showReward();
       case 'carnet': return showCarnet();
       case 'parent': return showParent();
+      case 'porte': return showPorteParent();
+      case 'travail': return showTravail(mi + 1);
       case 'diplome': seedDone(10); return showDiplome();
       default: return showMap({ justDone: params.has('anim') ? Math.max(0, (+params.get('done') || 1) - 1) : null });
     }
@@ -1278,8 +1502,8 @@
 
   /* Autotest : cohérence des données, correcteurs et rendu de chaque exercice. */
   function autotest() {
-    const out = []; let fail = 0;
-    const check = (c, msg) => { if (!c) { fail++; out.push('ECHEC  ' + msg); } };
+    const out = []; let fail = 0, nChecks = 0;
+    const check = (c, msg) => { nChecks++; if (!c) { fail++; out.push('ECHEC  ' + msg); } };
     const sandbox = document.createElement('div'); sandbox.style.display = 'none'; document.body.appendChild(sandbox);
     let nEx = 0, nItems = 0;
     MISSIONS.forEach(m => m.exercices.forEach((ex, k) => {
@@ -1469,7 +1693,7 @@
       check(S.encours === null && j2.fini && j2.exos === m1.exercices.length && S.missions[1].done, `Fin de mission : ${JSON.stringify(j2)}`);
       redemarrer();
       check(!app.querySelector('[data-reprendre]') && !!app.querySelector('.node.open[data-m="1"]'), 'Après la mission : reprise fantôme ou mission 2 fermée');
-      showParent();
+      parentOuvert = true; showParent();
       check(!!app.querySelector('.ptable.journal') && app.textContent.includes('terminée'), 'Zone parent : travail réalisé absent');
       showCarnet();
       check(app.textContent.includes('Mon travail') && app.textContent.includes('1 jour'), 'Carnet : travail absent');
@@ -1506,6 +1730,69 @@
     check(MISSIONS.every(m => S.missions[m.id] && S.missions[m.id].done), 'Parcours : les 10 missions ne sont pas toutes terminées');
     try { showDiplome(); check(app.textContent.includes('10 missions secrètes'), 'Diplôme final absent'); } catch (e) { check(false, 'Diplôme : ' + e.message); }
     out.push(`INFO   parcours complet : ${totalStars()} étoiles, grade ${grade().nom}`);
+    // Tableau de bord du parent : réponses gardées, objectifs, porte, relecture.
+    const entrer = juste => {
+      const [a, b] = app.querySelector('.porte-q b').textContent.split('×').map(x => parseInt(x, 10));
+      app.querySelector('[data-porte]').value = String(a * b + (juste ? 0 : 1)); click('[data-entrer]');
+    };
+    try {
+      check(MISSIONS.every(m => essaisDe(m).length === 1), 'Travail : réponses non gardées pour chaque mission');
+      MISSIONS.forEach(m => m.exercices.forEach((ex, k) => check(ex.obj.length && ex.obj.every(id => OBJ.some(o => o.id === id)), `M${m.id} ex${k + 1} : objectif absent ou inconnu`)));
+      check(OBJ.length === 16 && OBJ.every(o => MISSIONS.some(m => m.exercices.some(ex => ex.obj.includes(o.id)))), 'Objectifs : un objectif n\'est travaillé par aucun exercice');
+      const imp = impactObjectifs();
+      // Parcours : une erreur dans chaque exercice au 1er essai, tout réparé pendant la chasse.
+      const mal = imp.filter(r => r.o.id !== 4 && !(r.n > 0 && r.ok2 === r.n && r.ok1 < r.n)).map(r => r.o.id);
+      check(!mal.length, `Impact sur les objectifs inattendu : ${mal.join(', ')}`);
+      check(imp[3].pts.length === 10, 'Objectif lecture : scores de lecture absents');
+      parentOuvert = false; showParent();
+      check(!!app.querySelector('.porte-screen') && !app.querySelector('.obj-card'), 'Porte parent : la zone s\'ouvre sans question');
+      entrer(false);
+      check(!!app.querySelector('.porte-screen'), 'Porte parent : un mauvais résultat ouvre la zone');
+      entrer(true);
+      check(app.querySelectorAll('.obj-card').length === 16 && app.querySelectorAll('[data-voir]').length === 10, 'Tableau de bord : objectifs ou boutons Voir absents');
+      click('[data-voir="3"]');
+      check(!!app.querySelector('.travail-screen') && !!app.querySelector('.travail-screen .r1') && !!app.querySelector('.travail-screen .res-row .badge.ok'), 'Relecture : premier essai ou réparation absents');
+      MISSIONS.forEach(m => { showTravail(m.id); check(app.querySelectorAll('.travail-screen article.corr').length === m.exercices.length, `Relecture M${m.id} incomplète`); });
+      click('[data-retour]');
+      check(!!app.querySelector('.parent-screen'), 'Relecture : pas de retour au tableau de bord');
+      showMap(); showParent();
+      check(!!app.querySelector('.porte-screen'), 'Porte parent : ne se referme pas après le retour au jeu');
+      // Mission rejouée : le 1er essai reste, le nouveau s'ajoute.
+      showMap(); click('.node[data-m="0"]'); click('[data-start]');
+      run.answers = MISSIONS[0].exercices.map(ex => deepCopy(T[ex.type].correct(ex))); showExercise();
+      for (let k = 0; k < MISSIONS[0].exercices.length; k++) { passerPorte(); click('[data-ok]'); }
+      click('[data-skip]'); click('[data-reward]');
+      const e1 = essaisDe(MISSIONS[0]);
+      check(e1.length === 2 && e1[1].pct === 100 && e1[0].pct < 100, 'Mission rejouée : essais mal gardés');
+      check(impactObjectifs()[0].ok1 < impactObjectifs()[0].n, 'Mission rejouée : le score des objectifs devrait rester celui de la 1re fois');
+    } catch (e) { check(false, 'Tableau de bord : ' + e.message); }
+    // Mise à jour du jeu : une sauvegarde d'une version précédente se charge sans rien perdre.
+    try {
+      const m3 = MISSIONS[2];
+      const ancienne = {
+        missions: { 1: { done: true, stars: 3, bonus: 1, date: '2026-12-18', pct: 83, lecture: { total: 5, lues: 5, forcees: 0, sansMicro: 0, questions: 1, comprises: 1 } },
+                    2: { done: true, stars: 2, bonus: 0, date: '2026-12-19', pct: 64, lecture: { total: 4, lues: 3, forcees: 1, sansMicro: 0, questions: 0, comprises: 0 } } },
+        fluence: { 1: 64, 2: 70 }, settings: { son: false, unParJour: true, voix: true },
+        encours: { idx: 2, id: 3, nEx: m3.exercices.length, ex: 2, phase: 'play', ecran: 'ex', answers: [['ثمن', 'باقٍ', 'ثمن'], ['1350']], lu: { 0: { s: 'ok' }, 1: { s: 'ok' } }, comp: { 1: { ok: true }, 2: { ok: true } }, hunt: [], hp: 0, valides: { 0: 1, 1: 1 }, elapsed: 300000 },
+        journal: [{ d: '2026-12-18', m: 1, exos: 6, ms: 900000, fini: true, etoiles: 4 }, { d: '2026-12-19', m: 2, exos: 5, ms: 800000, fini: true, etoiles: 2 }, { d: '2026-12-20', m: 3, exos: 2, ms: 300000, fini: false }]
+      };
+      S = chargerEtat(JSON.stringify(ancienne));
+      check(totalStars() === 6 && S.fluence[2] === 70 && S.settings.son === false && S.settings.unParJour === true && S.journal.length === 3 && enCours() && enCours().id === 3 && !Object.keys(S.travail).length,
+        'Mise à jour : la sauvegarde précédente a perdu des données');
+      const premiere = chargerEtat(JSON.stringify({ missions: { 1: { done: true, stars: 2, bonus: 0, date: '2026-12-15', pct: 70 } }, fluence: {}, settings: { son: true, unParJour: false } }));
+      check(premiere.missions[1].done && premiere.settings.voix === true && Array.isArray(premiere.journal) && premiere.encours === null && premiere.travail,
+        'Mise à jour depuis la 1re version : état incomplet');
+      parentOuvert = true; showParent();
+      check(app.querySelectorAll('.obj-card').length === 16 && app.textContent.includes('non gardées') && app.textContent.includes('Missions 1, 2 : terminées avant') && !!app.querySelector('[data-voir="3"]'),
+        'Mise à jour : tableau de bord incomplet');
+      click('[data-voir="3"]');
+      check(app.textContent.includes('Mission en cours') && app.textContent.includes('Pas encore fait') && app.querySelectorAll('.travail-screen .res-row').length === 4,
+        'Mise à jour : relecture de la mission en cours');
+      showMap(); click('[data-reprendre]'); passerPorte();
+      check(run && run.idx === 2 && run.ex === 2 && !!app.querySelector('.ex-screen'), 'Mise à jour : la mission en cours ne reprend pas');
+      run = null;
+    } catch (e) { check(false, 'Mise à jour : ' + e.message); }
+    out.push(`INFO   ${nChecks} vérifications, dont tableau de bord et mise à jour de la sauvegarde`);
     const head = `${fail ? 'AUTOTEST ECHEC' : 'AUTOTEST OK'} : ${MISSIONS.length} missions, ${nEx} exercices, ${nItems} items corrigés automatiquement, ${fail} échec(s)`;
     document.title = head;
     app.innerHTML = `<pre id="autotest">${esc([head].concat(out).join('\n'))}</pre>`;

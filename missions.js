@@ -354,10 +354,10 @@
                    { w: 'السّلحفاة', c: 2 }, { w: 'الحمامة', c: 1 }, { w: 'الأرنب', c: 0 }, { w: 'الأفعى', c: 2 } ] },
         { type: 'choice', kind: 'fr', titre: 'Lis l\'histoire, puis réponds', histoire: HISTOIRE_TORTUE,
           consigne: 'Lis bien toute l\'histoire avant de répondre.',
-          items: [ { q: 'Sandra aide Youssef à porter la tortue. …', opts: ['Vrai', 'Faux'], a: 'Faux' },
-                   { q: 'Youssef aide Sandra pendant une heure. …', opts: ['Vrai', 'Faux'], a: 'Vrai' },
-                   { q: 'Le contraire de « vite » dans le texte : …', opts: ['arrive', 'doucement', 'partout', 'enfin'], a: 'doucement' },
-                   { q: 'Le contraire de « perdu » dans le texte : …', opts: ['cherche', 'retrouvent', 'dort', 'sourit'], a: 'retrouvent' } ] },
+          items: [ { q: 'Sandra aide Youssef à porter la tortue. …', opts: ['Vrai', 'Faux'], a: 'Faux', obj: [10] },
+                   { q: 'Youssef aide Sandra pendant une heure. …', opts: ['Vrai', 'Faux'], a: 'Vrai', obj: [10] },
+                   { q: 'Le contraire de « vite » dans le texte : …', opts: ['arrive', 'doucement', 'partout', 'enfin'], a: 'doucement', obj: [11] },
+                   { q: 'Le contraire de « perdu » dans le texte : …', opts: ['cherche', 'retrouvent', 'dort', 'sourit'], a: 'retrouvent', obj: [11] } ] },
         { type: 'paper', kind: 'fr', titre: 'Explique avec le texte', histoire: HISTOIRE_TORTUE,
           taches: ['Réponds à voix haute ou sur ton cahier, **par une phrase complète** :',
                    '1. Pourquoi Youssef pose-t-il la tortue dans l\'herbe ?',
@@ -461,5 +461,44 @@
     }
   ];
 
-  window.AGENT_DATA = { TEXTES, EQUIPE, REGLES, GRADES, MISSIONS };
+  /* Objectifs du cahier : les points à consolider relevés par l'évaluation du 1er trimestre,
+   * qui a servi à construire les missions. nature : C connaissance, P procédure (technique pas
+   * encore automatique), A attention, L lecture de consigne, F fluence. Les numéros restent
+   * stables : la sauvegarde et le tableau de bord du parent s'y réfèrent. */
+  const OBJECTIFS = [
+    { id: 1,  domaine: 'Maths',    nature: 'P',   priorite: 'haute',   titre: 'Soustraction posée avec retenue, surtout avec des zéros', routine: 'Toujours faire la preuve par l\'addition.' },
+    { id: 2,  domaine: 'Maths',    nature: 'C',   priorite: 'haute',   titre: 'Conversions m, dm, cm et fractions d\'unité (½, ¼)', routine: 'Tableau m | dm | cm en haut de la feuille.' },
+    { id: 3,  domaine: 'Maths',    nature: 'C+L', priorite: 'haute',   titre: 'Problèmes à étapes : choisir la bonne donnée et la bonne opération', routine: 'Souligner la question, entourer les données utiles, faire un schéma.' },
+    { id: 4,  domaine: 'Français', nature: 'F',   priorite: 'haute',   titre: 'Lire à voix haute de façon fluide (75 mots par minute, puis 90 en fin d\'année)', routine: 'Une minute de lecture chronométrée à chaque mission.' },
+    { id: 5,  domaine: 'Français', nature: 'C+A', priorite: 'haute',   titre: 'Orthographe des sons et accords dans le groupe nominal', routine: 'Relire avec MAPA.' },
+    { id: 6,  domaine: 'Méthode',  nature: 'L+A', priorite: 'haute',   titre: 'Lire la consigne jusqu\'au bout et faire exactement ce qu\'elle demande', routine: 'Défi consigne : repérer les verbes d\'action avant de répondre.' },
+    { id: 7,  domaine: 'Français', nature: 'P',   priorite: 'haute',   titre: 'Construire et ponctuer une phrase à l\'écrit, avec des connecteurs', routine: 'D\'abord, Ensuite, Enfin, puis relecture MAPA.' },
+    { id: 8,  domaine: 'Maths',    nature: 'A',   priorite: 'moyenne', titre: 'Retenue de l\'addition et recopie sans erreur', routine: 'Écrire la retenue en haut, relire ce qu\'on recopie.' },
+    { id: 9,  domaine: 'Français', nature: 'C',   priorite: 'moyenne', titre: 'Sujet (nom propre, groupe nominal, pronom) et accord sujet-verbe', routine: 'Exercices courts ciblés.' },
+    { id: 10, domaine: 'Français', nature: 'C+L', priorite: 'moyenne', titre: 'Comprendre un texte : déduire et justifier son avis avec le texte', routine: 'Répondre par une phrase complète, avec un argument du texte.' },
+    { id: 11, domaine: 'Français', nature: 'C',   priorite: 'moyenne', titre: 'Vocabulaire précis : contraires et mots de description', routine: 'Banque de mots à réutiliser à l\'écrit.' },
+    { id: 12, domaine: 'Maths',    nature: 'C',   priorite: 'moyenne', titre: 'Durées : quart d\'heure, demi-heure, trois quarts d\'heure', routine: 'Exercices courts ciblés.' },
+    { id: 13, domaine: 'Français', nature: 'C',   priorite: 'basse',   titre: 'Orthographe des mots : g / gu / ge, rh, consonnes doubles', routine: 'Dictée préparée : observer, épeler, cacher, écrire.' },
+    { id: 14, domaine: 'Anglais',  nature: 'A',   priorite: 'basse',   titre: 'Anglais : am / is / are, majuscules et espaces entre les mots', routine: 'Exercices courts ciblés.' },
+    { id: 15, domaine: 'Arabe',    nature: 'A',   priorite: 'basse',   titre: 'Arabe : conjuguer au passé avec le bon pronom', routine: 'Exercices courts ciblés.' },
+    { id: 16, domaine: 'Éveil',    nature: 'C',   priorite: 'basse',   titre: 'Éveil : classer les animaux (vivipares, ovipares)', routine: 'Exercices courts ciblés.' }
+  ];
+  // Objectifs travaillés par chaque exercice, dans l'ordre des exercices de chaque mission.
+  // Opérations posées : la soustraction compte pour l'objectif 1, l'addition pour le 8.
+  // Un item peut préciser les siens (champ obj), comme dans la mission 7.
+  const OBJ_EXERCICES = {
+    1:  [[1], [3], [4], [5], [6], [6]],
+    2:  [[2], [2], [4], [13], [6]],
+    3:  [[3], [3], [3], [4], [7], [7], [14]],
+    4:  [[8], [12], [12, 3], [15], [15], [4], [9], [9]],
+    5:  [[3], [3], [4], [5], [7, 11]],
+    6:  [[1], [3], [4], [9], [9], [14]],
+    7:  [[2], [2, 3], [16], [10, 11], [10], [4]],
+    8:  [[3], [3], [3], [4], [5], [11]],
+    9:  [[1, 8], [4], [13, 5], [8], [14]],
+    10: [[4], [1], [2], [3], [12], [5, 9], [9], [7]]
+  };
+  MISSIONS.forEach(m => m.exercices.forEach((ex, k) => { ex.obj = (OBJ_EXERCICES[m.id] || [])[k] || []; }));
+
+  window.AGENT_DATA = { TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS };
 })();

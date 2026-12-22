@@ -21,7 +21,10 @@ Jeu de révision pour la **3e année primaire** (programme tunisien, français s
 
 ## Zone parent ⚙️
 
-Réglages (sons, une mission par jour, lecture à voix haute), travail réalisé jour par jour (exercices faits, temps, missions terminées ou en cours), progression par mission, scores de lecture et explications pour le parent.
+Protégée par une petite multiplication à résoudre. On y trouve un tableau de bord :
+- les **objectifs du cahier**, avec leur priorité et, pour chacun, les réponses justes du premier coup et après la chasse aux erreurs, mission par mission ;
+- le **travail de chaque mission** : chaque exercice avec la réponse de l'enfant, celle de son premier essai et la bonne réponse ;
+- le travail réalisé jour par jour (exercices faits, temps, missions terminées ou en cours), les scores de lecture, les réglages et les explications pour le parent.
 
 ## Vie privée
 
