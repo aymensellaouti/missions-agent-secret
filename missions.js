@@ -95,7 +95,7 @@
   ];
 
   // Soustraction par compensation (méthode de la classe) : retenue écrite en bas.
-  const AIDE_SOUSTRACTION = "💡 عندما لا أستطيع أن أطرح، أضيف عشرة إلى رقم الأعلى، وأكتب الحَمل 1 تحت رقم الأسفل في الرّتبة الموالية، ثمّ أضيفه إليه قبل أن أطرح.";
+  const AIDE_SOUSTRACTION = "💡 عندما لا أستطيع أن أطرح، أضيف عشرة إلى رقم الأعلى، وأكتب الحَمل 1 تحت رقم الأسفل في المنزلة الموالية، ثمّ أضيفه إليه قبل أن أطرح.";
   const AIDE_LONGUEURS = "💡 {1} م = {10} دسم = {100} صم · {1} دسم = {10} صم · نصف المتر = {50} صم · ربع المتر = {25} صم · نصف الدّسم = {5} صم";
   const AIDE_ACCORDS = "Une, la → le mot qui suit prend souvent un **-e**. Des, les, deux, quatre → les mots qui suivent prennent un **-s**.";
   const AIDE_MAPA = "Je relis avec **MAPA** : Majuscule · Accords · Point · Avant de rendre, je relis mot par mot.";
@@ -230,7 +230,7 @@
       briefing: "L'horloge du vieux château est bloquée. Pour la réparer, il faut des additions avec retenue et des minutes bien comptées.",
       exercices: [
         { type: 'vertical', kind: 'maths', rtl: true, titre: 'أجمع ولا أنسى الحَمل',
-          consigne: 'أضع العمليّة عموديًّا وأحسب.', aide: '💡 الحَمل أكتبه صغيرًا فوق الرّتبة الموالية، وأشطبه بعد أن أضيفه.',
+          consigne: 'أضع العمليّة عموديًّا وأحسب.', aide: '💡 الحَمل أكتبه صغيرًا فوق المنزلة الموالية، وأشطبه بعد أن أضيفه.',
           items: [ { a: 4895, b: 1712, op: '+', r: 6607, note: 'Piège fréquent : oublier la retenue des milliers.' }, { a: 2768, b: 3456, op: '+', r: 6224 },
                    { a: 1587, b: 2645, op: '+', r: 4232 }, { a: 3999, b: 1001, op: '+', r: 5000 } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: '⏰ الوقت', consigne: 'كم دقيقة؟',
