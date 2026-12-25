@@ -101,13 +101,14 @@
   // journal : travail réalisé, une ligne par jour et par mission.
   // travail : réponses de chaque mission terminée (premier essai et après la chasse),
   //           pour que le parent puisse les revoir. Le 1er essai est toujours gardé.
+  // lecons : leçons animées suivies jusqu'au bout (nombre de fois, date, scores du premier essai).
   // Toute nouvelle donnée s'AJOUTE à la sauvegarde : une sauvegarde d'une version
   // précédente doit toujours se charger sans rien perdre (testé par l'autotest).
-  const fresh = () => ({ missions: {}, fluence: {}, settings: { son: true, unParJour: false, voix: true }, encours: null, journal: [], travail: {} });
+  const fresh = () => ({ missions: {}, fluence: {}, settings: { son: true, unParJour: false, voix: true }, encours: null, journal: [], travail: {}, lecons: {} });
   function chargerEtat(raw) {
     const s = Object.assign(fresh(), JSON.parse(raw));
     s.settings = Object.assign(fresh().settings, s.settings);
-    ['missions', 'fluence', 'travail'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
+    ['missions', 'fluence', 'travail', 'lecons'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
     if (!Array.isArray(s.journal)) s.journal = [];
     return s;
   }
@@ -980,6 +981,39 @@
     if (etatDemo === 'aide') { essais = 2; btns.filter(b => q.opts[+b.dataset.o] !== q.a).forEach(b => { b.classList.add('bad'); b.disabled = true; }); montrer(); }
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Leçons animées (facultatif) : D.LECONS du pack, champ « lecon » d'un */
+  /* exercice. La leçon s'ouvre PAR-DESSUS l'exercice : rien n'est perdu.*/
+  /* ------------------------------------------------------------------ */
+  const LECONS = D.LECONS || {};
+  const boutonLecon = ex => (ex.lecon && LECONS[ex.lecon] ? `<div class="lecon-l"${ex.rtl ? ' dir="rtl"' : ''}><button type="button" class="btn small lecon" data-lecon="${ex.lecon}">🎬 ${esc(LECONS[ex.lecon].bouton)}</button></div>` : '');
+  const brancherLecons = el => el.querySelectorAll('[data-lecon]').forEach(b => { b.onclick = () => ouvrirLecon(b.dataset.lecon); });
+  function leconFinie(id, juste, sur) {
+    const v = S.lecons[id] || (S.lecons[id] = { n: 0, date: '', scores: [] });
+    v.n++; v.date = today(); v.scores = v.scores.concat([[+juste || 0, +sur || 0]]).slice(-5); save();
+  }
+  function ouvrirLecon(id) {
+    const L = LECONS[id], t0 = Date.now(); if (!L) return null;
+    if (TTS) { try { speechSynthesis.cancel(); } catch (e) { /* rien */ } }
+    const o = document.createElement('div');
+    o.className = 'lecon-o'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', L.titre);
+    o.innerHTML = `<button type="button" class="lecon-x" aria-label="Fermer la leçon">✕</button><iframe src="${L.page}" title="${esc(L.titre)}" allow="autoplay; fullscreen"></iframe>`;
+    const cadre = o.querySelector('iframe');
+    const recu = e => {
+      if (e.source !== cadre.contentWindow || !e.data || e.data.lecon !== id) return;
+      if (e.data.fini) leconFinie(id, e.data.juste, e.data.sur);
+      if (e.data.fermer) fermer();
+    };
+    // Le chrono de la mission ne compte pas le temps passé dans la leçon.
+    const fermer = () => { if (!o.isConnected) return; window.removeEventListener('message', recu); o.remove(); document.body.classList.remove('lecon-ouverte'); if (run) run.t0 += Date.now() - t0; };
+    window.addEventListener('message', recu);
+    o.querySelector('.lecon-x').onclick = fermer;
+    document.body.classList.add('lecon-ouverte'); document.body.appendChild(o);
+    cadre.focus();
+    cleanup.push(fermer);
+    return { o, fermer };
+  }
+
   function showExercise() {
     const m = run.m;
     const idx = run.phase === 'play' ? run.ex : run.hunt[run.hp];
@@ -1000,7 +1034,7 @@
           ${canSpeak(lang) && ex.type !== 'reading' ? `<button type="button" class="btn tiny ghost" data-speak="1" title="Écouter la consigne">🔊</button>` : ''}</header>
         ${ex.histoire ? `<div class="histoire">${rich(ex.histoire)}</div>` : ''}
         ${ex.consigne ? `<div class="consigne" dir="${dir}">${rich(ex.consigne)}</div>` : ''}
-        ${ex.aide ? `<div class="aide" dir="${dir}">${rich(ex.aide)}</div>` : ''}
+        ${ex.aide ? `<div class="aide" dir="${dir}">${rich(ex.aide)}</div>` : ''}${boutonLecon(ex)}
         <div class="ex-body" dir="${dir}"></div>
       </article>
       <div class="actions">${run.phase === 'play' && run.ex > 0 ? '<button class="btn ghost" data-prev="1">← Précédent</button>' : ''}
@@ -1011,6 +1045,7 @@
     collectCourant = () => ({ idx, val: collect() });
     const sp = el.querySelector('[data-speak]');
     if (sp) sp.onclick = () => speak(plain(ex.titre + '. ' + (ex.consigne || '')), lang);
+    brancherLecons(el);
     startClock();
 
     const prev = el.querySelector('[data-prev]');
@@ -1077,7 +1112,7 @@
       return `<div class="res-row ${r.ok ? 'ok' : 'ko'}" dir="${r.dir}"><span class="mark">${r.ok ? '✔' : '✘'}</span>
             <span class="rq">${rich(r.q)}</span>
             <span class="ra">${r.ok ? `<b>${esc(r.exp)}</b>` : `<s>${vide(r.given)}</s> ${fl} <b>${esc(r.exp)}</b>`}</span>
-            ${premier}${fixed ? '<span class="badge ok">🔍 réparée ${TH.seul}</span>' : ''}</div>`;
+            ${premier}${fixed ? `<span class="badge ok">🔍 réparée ${TH.seul}</span>` : ''}</div>`;
     }).join('') + '</div>';
   }
 
@@ -1098,12 +1133,13 @@
       }
       const notes = [ex.note].concat(GRADED(ex.type) && ex.items ? ex.items.map(it => it.note) : []).filter(Boolean);
       return `<article class="card corr k-${ex.kind}"><header class="ex-head" dir="${dir}"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2></header>
-        ${inner}${ex.aide ? `<div class="aide" dir="${dir}">${rich(ex.aide)}</div>` : ''}${ex.solution && GRADED(ex.type) ? `<div class="solution" dir="${dir}">${rich(ex.solution)}</div>` : ''}
+        ${inner}${ex.aide ? `<div class="aide" dir="${dir}">${rich(ex.aide)}</div>` : ''}${boutonLecon(ex)}${ex.solution && GRADED(ex.type) ? `<div class="solution" dir="${dir}">${rich(ex.solution)}</div>` : ''}
         ${notes.length ? `<details class="parent"><summary>👨 Pour le parent</summary>${notes.map(n => `<p>${esc(n)}</p>`).join('')}</details>` : ''}</article>`;
     }).join('');
     const el = screen(`<div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">Mission ${m.id}</div><h1>La correction</h1></div></div>
       ${cards}<div class="actions"><button class="btn primary big" data-reward="1">🎁 Mes récompenses</button></div>`, 'corr-screen');
     el.querySelector('[data-reward]').onclick = showReward;
+    brancherLecons(el);
   }
 
   function computeStars() {
@@ -1270,6 +1306,11 @@
     const somme = k => lec.reduce((t, l) => t + (l[k] || 0), 0);
     if (R[TH.objConsignes] && somme('total')) R[TH.objConsignes].extra = `🎙️ Consignes lues à voix haute : ${somme('lues')} sur ${somme('total')}.`;
     if (R[TH.objQuestions] && somme('questions')) R[TH.objQuestions].extra = `🤔 « Qu'est-ce qu'on te demande ? » : ${somme('comprises')} bonne${somme('comprises') > 1 ? 's' : ''} réponse${somme('comprises') > 1 ? 's' : ''} sur ${somme('questions')}.`;
+    // Leçons animées suivies, sous l'objectif qu'elles travaillent.
+    Object.keys(LECONS).forEach(id => {
+      const v = S.lecons[id], r = R[LECONS[id].obj]; if (!v || !r) return;
+      r.extra += `${r.extra ? '<br>' : ''}🎬 Leçon animée suivie ${v.n} fois, la dernière le ${esc(v.date)}. Questions justes du premier coup : ${v.scores.map(([a, b]) => `${a} sur ${b}`).join(', puis ')}.`;
+    });
     return OBJ.map(o => R[o.id]);
   }
   function etatObjectif(r) {
@@ -1588,6 +1629,17 @@
       });
     });
     check(MISSIONS.length === 10, 'il faut 10 missions');
+    // Leçons animées : chaque renvoi existe, la leçon s'ouvre puis se ferme, et le suivi s'ajoute.
+    MISSIONS.forEach(m => m.exercices.forEach((ex, k) => { if (ex.lecon) check(!!LECONS[ex.lecon], `M${m.id} ex${k + 1} : leçon ${ex.lecon} absente`); }));
+    Object.keys(LECONS).forEach(id => {
+      check(OBJ.some(o => o.id === LECONS[id].obj), `leçon ${id} : objectif inconnu`);
+      const f = ouvrirLecon(id);
+      check(!!document.querySelector('.lecon-o iframe'), `leçon ${id} : ne s'ouvre pas`);
+      f.fermer(); check(!document.querySelector('.lecon-o'), `leçon ${id} : ne se ferme pas`);
+      const avant = S.lecons; S.lecons = {}; leconFinie(id, 3, 5); leconFinie(id, 5, 5);
+      check(S.lecons[id].n === 2 && impactObjectifs().some(r => r.extra.includes('3 sur 5, puis 5 sur 5')), `leçon ${id} : suivi absent du bilan`);
+      S.lecons = avant;
+    });
     // Interactions fines : saisie chiffre par chiffre et preuve, réparation d'un mot.
     try {
       // Première soustraction posée du jeu : réponse et preuve saisies chiffre par chiffre.

@@ -7,11 +7,13 @@
  * stockage des caches : chaque jeu ne supprime QUE ses propres anciens caches (PREFIXE).
  */
 const PREFIXE = 'agent';
-const VERSION = PREFIXE + '-eaba5b8752';
+const VERSION = PREFIXE + '-d8449a776d';
 const FICHIERS = ['./', 'index.html', 'style.css', 'theme.css', 'missions.js', 'jeu.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
+// Leçons animées du pack, écrites par outils/assembler.sh (vide si le pack n'en a pas).
+const LECONS = ['lecons/soustraction/ch01/audio/ar/calcul.mp3','lecons/soustraction/ch01/audio/ar/ecart.mp3','lecons/soustraction/ch01/audio/ar/echange.mp3','lecons/soustraction/ch01/audio/ar/final1.mp3','lecons/soustraction/ch01/audio/ar/finish.mp3','lecons/soustraction/ch01/audio/ar/intro.mp3','lecons/soustraction/ch01/audio/ar/q1.mp3','lecons/soustraction/ch01/audio/ar/q2.mp3','lecons/soustraction/ch01/audio/ar/timings.js','lecons/soustraction/ch01/audio/ar/wrap.mp3','lecons/soustraction/ch01/audio/ar/zeros.mp3','lecons/soustraction/ch01/index.html','lecons/soustraction/lib/book.css','lecons/soustraction/lib/engine.css','lecons/soustraction/lib/engine.js','lecons/soustraction/lib/volume.css','lecons/soustraction/lib/volume.js'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.concat(LECONS))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -24,13 +26,26 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(caches.open(VERSION).then(async cache => {
-    const cle = req.mode === 'navigate' ? 'index.html' : req;
+    // Une leçon s'ouvre dans un cadre : c'est aussi une navigation, mais vers sa propre page.
+    const lecon = new URL(req.url).pathname.includes('/lecons/');
+    const cle = req.mode === 'navigate' && !lecon ? 'index.html' : lecon ? new URL(req.url).origin + new URL(req.url).pathname : req;
     const enCache = await cache.match(cle, { ignoreSearch: true });
+    // Le lecteur audio demande des morceaux de fichier (Range) : on les découpe dans la copie en cache.
+    if (enCache && req.headers.has('range')) return morceau(enCache, req.headers.get('range'));
     const reseau = fetch(req).then(rep => {
-      if (rep && rep.ok) cache.put(cle, rep.clone());
+      if (rep && rep.status === 200) cache.put(cle, rep.clone());
       return rep;
     }).catch(() => null);
     if (enCache) { e.waitUntil(reseau); return enCache; }
     return (await reseau) || new Response('Hors ligne : ouvre le jeu une première fois avec Internet.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }));
 });
+
+async function morceau(rep, range) {
+  const buf = await rep.arrayBuffer(), n = buf.byteLength, m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  const debut = m[1] ? +m[1] : Math.max(0, n - (+m[2] || n)), fin = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+  if (debut >= n) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${n}` } });
+  return new Response(buf.slice(debut, fin + 1), { status: 206, headers: {
+    'Content-Type': rep.headers.get('Content-Type') || 'audio/mpeg', 'Content-Length': String(fin - debut + 1),
+    'Content-Range': `bytes ${debut}-${fin}/${n}`, 'Accept-Ranges': 'bytes' } });
+}

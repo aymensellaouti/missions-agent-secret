@@ -126,7 +126,7 @@
       exercices: [
         { type: 'vertical', kind: 'maths', rtl: true, titre: 'الحساب : أحسب ثمّ أتثبّت',
           consigne: 'أضع العمليّة عموديًّا، ثمّ أتثبّت بالجمع (القاعدة السرّيّة 2).',
-          aide: AIDE_SOUSTRACTION,
+          aide: AIDE_SOUSTRACTION, lecon: 'soustraction',
           items: [ { a: 4805, b: 2370, op: '-', r: 2435 }, { a: 6000, b: 3750, op: '-', r: 2250 },
                    { a: 5302, b: 1468, op: '-', r: 3834 }, { a: 7040, b: 2395, op: '-', r: 4645 } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: 'مسألة : كم بقي؟ كم أصبح؟',
@@ -407,7 +407,7 @@
       briefing: "L'atelier du scribe : ici, chaque chiffre et chaque lettre comptent. Un vrai scribe vérifie tout.",
       exercices: [
         { type: 'vertical', kind: 'maths', rtl: true, titre: 'تحدّي الحساب : أحسب ثمّ أتثبّت',
-          consigne: 'أحسب، وأتثبّت من كلّ عمليّة طرح بالجمع.', aide: AIDE_SOUSTRACTION,
+          consigne: 'أحسب، وأتثبّت من كلّ عمليّة طرح بالجمع.', aide: AIDE_SOUSTRACTION, lecon: 'soustraction',
           items: [ { a: 6607, b: 590, op: '-', r: 6017 }, { a: 3000, b: 1245, op: '-', r: 1755 },
                    { a: 2875, b: 3548, op: '+', r: 6423 }, { a: 9000, b: 4999, op: '-', r: 4001 } ] },
         { type: 'reading', kind: 'flu', texte: 'E', titre: 'Lecture chrono : découvre le texte E' },
@@ -500,5 +500,10 @@
   };
   MISSIONS.forEach(m => m.exercices.forEach((ex, k) => { ex.obj = (OBJ_EXERCICES[m.id] || [])[k] || []; }));
 
-  window.AGENT_DATA = { TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS };
+  // Leçons animées (lecons-animees/), ouvertes par le champ « lecon » d'un exercice.
+  const LECONS = {
+    soustraction: { titre: 'أطرح بالزّيادة', bouton: 'شاهد الدّرس', page: 'lecons/soustraction/ch01/index.html', obj: 1 }
+  };
+
+  window.AGENT_DATA = { TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS, LECONS };
 })();

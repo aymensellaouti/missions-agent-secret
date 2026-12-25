@@ -11,6 +11,7 @@ B=build-android
 rm -rf "$B"; mkdir -p "$B/www/icones" "$B/assets"
 cp index.html style.css theme.css missions.js jeu.js manifest.webmanifest "$B/www/"
 cp icones/icone-192.png icones/icone-512.png "$B/www/icones/"
+if [ -d lecons ]; then cp -r lecons "$B/www/"; fi
 # Pas de service worker dans l'APK : les fichiers sont déjà sur l'appareil, et un cache
 # en plus retarderait d'un lancement les mises à jour de l'APK.
 cp icones/icone-1024.png "$B/assets/icon-only.png"
