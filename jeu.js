@@ -16,6 +16,7 @@
  *   &encours : une mission commencée ; &ancien=2 : 2 missions finies avant le tableau de bord
  *   ?demo=lecture&m=1&e=1&etat=attente|ecoute|echec|force|ok|sansmicro
  *   ?demo=question&m=1&e=1&etat=attente|aide
+ *   ?demo=entr&jours=12&ecran=accueil|fiche|ex|seance|fin (&n=m-sens&niv=2) : entraînement au quotidien
  * Autotest des données et des correcteurs : ?autotest
  */
 (function () {
@@ -86,7 +87,8 @@
   const tokenize = s => String(s).match(/[^\s.!?,;:]+|[.!?,;:]/g) || [];
   const isPunct = t => /^[.!?,;:]$/.test(t);
   const joinTokens = tokens => normText(tokens.join(' '));
-  const compute = it => (it.op === '-' ? it.a - it.b : it.a + it.b);
+  const compute = it => (it.op === '-' ? it.a - it.b : it.op === '×' ? it.a * it.b : it.a + it.b);
+  const signe = it => (it.op === '-' ? '−' : it.op === '×' ? '×' : '+');
   function today() {
     const d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -101,14 +103,15 @@
   // journal : travail réalisé, une ligne par jour et par mission.
   // travail : réponses de chaque mission terminée (premier essai et après la chasse),
   //           pour que le parent puisse les revoir. Le 1er essai est toujours gardé.
+  // entr : entraînement au quotidien (entrainement.js), indépendant des missions.
   // lecons : leçons animées suivies jusqu'au bout (nombre de fois, date, scores du premier essai).
   // Toute nouvelle donnée s'AJOUTE à la sauvegarde : une sauvegarde d'une version
   // précédente doit toujours se charger sans rien perdre (testé par l'autotest).
-  const fresh = () => ({ missions: {}, fluence: {}, settings: { son: true, unParJour: false, voix: true }, encours: null, journal: [], travail: {}, lecons: {} });
+  const fresh = () => ({ missions: {}, fluence: {}, settings: { son: true, unParJour: false, voix: true }, encours: null, journal: [], travail: {}, lecons: {}, entr: {} });
   function chargerEtat(raw) {
     const s = Object.assign(fresh(), JSON.parse(raw));
     s.settings = Object.assign(fresh().settings, s.settings);
-    ['missions', 'fluence', 'travail', 'lecons'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
+    ['missions', 'fluence', 'travail', 'lecons', 'entr'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
     if (!Array.isArray(s.journal)) s.journal = [];
     return s;
   }
@@ -237,9 +240,10 @@
   // Quitter une mission ne perd plus rien : elle est sauvegardée et se reprend depuis la carte.
   function leaveRunOk() {
     if (!run) return true;
+    const entr = run.entr; if (run.fini) { run = null; return true; }
     sauverEnSortant();
     run = null;
-    toast('💾 Mission sauvegardée : tu pourras la reprendre depuis la carte.', 'info');
+    toast(entr ? '💾 Séance sauvegardée : tu pourras la reprendre dans « Mon entraînement ».' : '💾 Mission sauvegardée : tu pourras la reprendre depuis la carte.', 'info');
     return true;
   }
 
@@ -264,6 +268,7 @@
   function saveRun() {
     if (!run || run.fini) return;
     compterTemps();
+    if (run.entr) { ENTR.sauver(run); save(); return; }
     S.encours = {
       idx: run.idx, id: run.m.id, nEx: run.m.exercices.length, ex: run.ex, phase: run.phase, ecran: run.ecran || 'ex',
       answers: run.answers, lu: run.lu, comp: run.comp, hunt: run.hunt, hp: run.hp, valides: run.valides || {},
@@ -295,7 +300,9 @@
   function reprendre() {
     const e = enCours(); if (!e) { S.encours = null; save(); return showMap(); }
     run = Object.assign({ hunt: [], hp: 0, lu: {}, comp: {} }, deepCopy(e), { m: MISSIONS[e.idx], t0: Date.now() - (e.elapsed || 0), tick: Date.now() });
-    SFX.ok();
+    SFX.ok(); reprendreEcran();
+  }
+  function reprendreEcran() {
     if (run.ecran === 'correction' && run.final) return showCorrection();
     if (run.ecran === 'report' && run.first) return showReport();
     if (run.phase === 'play' && run.ex >= run.m.exercices.length) return endPlay();
@@ -316,13 +323,13 @@
         const inp = `<input class="in-num" data-i="${i}" inputmode="numeric" autocomplete="off" value="${esc(ans && ans[i] || '')}" aria-label="réponse ${i + 1}">`;
         let q = rich(it.q);
         q = q.includes('__') ? q.replace('__', inp) : `${q} ${inp}`;
-        return `<div class="item" dir="${dirOf(ex, it)}">${q}${it.suffix ? ` <span class="suffix">${esc(it.suffix)}</span>` : ''}</div>`;
+        return `<div class="item" dir="${dirOf(ex, it)}">${it.fig || ''}${q}${it.suffix ? ` <span class="suffix">${esc(it.suffix)}</span>` : ''}</div>`;
       }).join('');
       return () => ex.items.map((it, i) => root.querySelector(`[data-i="${i}"]`).value.trim());
     },
     grade: (ex, ans) => ex.items.map((it, i) => ({
       ok: parseNum(ans && ans[i]) === it.a, q: it.q.replace('__', '…'), given: ans && ans[i] ? ans[i] : '',
-      exp: fmt(it.a) + (it.suffix ? ' ' + it.suffix : ''), dir: dirOf(ex, it), note: it.note
+      exp: fmt(it.a) + (it.suffix ? ' ' + it.suffix : ''), dir: dirOf(ex, it), note: it.note, fig: it.fig
     })),
     correct: ex => ex.items.map(it => String(it.a)),
     empty: (ex, ans) => (ans.some(v => !v) ? 'Il manque des réponses.' : null)
@@ -337,7 +344,7 @@
         const slot = `<span class="slot${st[i] != null ? ' filled' : ''}" data-slot="${i}">${st[i] != null ? esc(st[i]) : '…'}</span>`;
         q = q.includes('…') ? q.replace('…', slot) : q;
         const opts = it.opts.map(o => `<button type="button" class="opt${st[i] === o ? ' on' : ''}" data-i="${i}" data-v="${esc(o)}">${esc(label(o))}</button>`).join('');
-        return `<div class="item choice" dir="${dirOf(ex, it)}"><div class="q">${q}</div><div class="opts${it.opts.some(o => o.length > 18) ? ' long' : ''}">${opts}</div></div>`;
+        return `<div class="item choice" dir="${dirOf(ex, it)}">${it.fig || ''}<div class="q">${q}</div><div class="opts${it.opts.some(o => o.length > 18) ? ' long' : ''}">${opts}</div></div>`;
       }).join('');
       root.onclick = e => {
         const b = e.target.closest('.opt'); if (!b) return;
@@ -349,7 +356,7 @@
       return () => ex.items.map((it, i) => (st[i] == null ? null : st[i]));
     },
     grade: (ex, ans) => ex.items.map((it, i) => ({
-      ok: !!ans && ans[i] === it.a, q: it.q, given: ans && ans[i] != null ? ans[i] : '', exp: it.a, dir: dirOf(ex, it), note: it.note
+      ok: !!ans && ans[i] === it.a, q: it.q, given: ans && ans[i] != null ? ans[i] : '', exp: it.a, dir: dirOf(ex, it), note: it.note, fig: it.fig
     })),
     correct: ex => ex.items.map(it => it.a),
     empty: (ex, ans) => (ans.some(v => v == null) ? 'Il manque des réponses.' : null)
@@ -414,7 +421,7 @@
     },
     grade: (ex, ans) => ex.items.map((it, i) => {
       const r = ans && ans[i] ? ans[i].r : '';
-      return { ok: parseNum(r) === compute(it), q: `${fmt(it.a)} ${it.op === '-' ? '−' : '+'} ${fmt(it.b)} =`, given: r ? fmt(parseNum(r) == null ? r : parseNum(r)) : '', exp: fmt(compute(it)), dir: 'ltr', note: it.note };
+      return { ok: parseNum(r) === compute(it), q: `${fmt(it.a)} ${signe(it)} ${fmt(it.b)} =`, given: r ? fmt(parseNum(r) == null ? r : parseNum(r)) : '', exp: fmt(compute(it)), dir: 'ltr', note: it.note };
     }),
     correct: ex => ex.items.map(it => ({ r: String(compute(it)), p: it.op === '-' ? String(it.a) : '', proofOk: it.op === '-' ? true : null })),
     empty(ex, ans) {
@@ -439,7 +446,7 @@
   const carryRow = (i, row, n) => '<span></span>' +
     Array.from({ length: n }, (_, c) => `<input class="vc${row === 'cs' ? ' low' : ''}" data-i="${i}" data-row="${row}" data-c="${c}" inputmode="numeric" maxlength="2" aria-label="retenue">`).join('');
   function vCard(it, i, st) {
-    const n = nCols(it), sub = it.op === '-', sign = sub ? '−' : '+';
+    const n = nCols(it), sub = it.op === '-', sign = signe(it);
     const hint = sub ? 'Petites cases jaunes <b>en bas</b> : tes retenues, sous le chiffre du bas (si tu veux)'
       : 'Petites cases jaunes <b>en haut</b> : tes retenues (si tu veux)';
     let html = `<div class="vcard" dir="ltr"><div class="vtitle">${fmt(it.a)} ${sign} ${fmt(it.b)}</div><div class="vhint">${hint}</div>
@@ -661,7 +668,7 @@
   };
 
   /* ------------------------------------------------------------------ */
-  /* Carte au trésor                                                     */
+  /* Carte au trésor (et onglet de l'entraînement, si le pack en a un)   */
   /* ------------------------------------------------------------------ */
   const NODES = [[95, 515], [245, 435], [120, 315], [275, 200], [455, 265], [565, 430], [735, 480], [855, 345], [700, 215], [880, 130]];
   function seg(i) {
@@ -703,7 +710,7 @@
     const allDone = MISSIONS.every(m => mState(m.id).done);
     const next = MISSIONS[cur];
     const ng = nextGrade();
-    const el = screen(`
+    const el = screen(`${ENTR ? ENTR.onglets('map') : ''}
       <div class="map-head"><h1>${esc(TH.carteTitre)}</h1>
         <p>Grade : <b>${grade().nom}</b> · ⭐ ${totalStars()}${ng ? ` · encore ${ng.min - totalStars()} ⭐ pour devenir <b>${ng.nom}</b>` : ' · grade maximum atteint 🏅'}</p></div>
       <div class="map-wrap">${svg}</div>
@@ -714,6 +721,7 @@
           ? `<button class="btn primary big" data-diplome="1">🏅 Voir mon diplôme</button><button class="btn ghost" data-m="${MISSIONS.length - 1}">Rejouer une mission</button>`
           : `<button class="btn primary big" data-m="${cur}">▶ Mission ${next.id} : ${esc(next.titre)}</button>`}</div>`, 'map-screen');
 
+    if (ENTR) ENTR.brancherOnglets(el);
     el.addEventListener('click', e => {
       if (e.target.closest('[data-diplome]')) { showDiplome(); return; }
       if (e.target.closest('[data-reprendre]')) { reprendre(); return; }
@@ -803,7 +811,7 @@
     const total = run.phase === 'play' ? m.exercices.length : run.hunt.length;
     const pos = run.phase === 'play' ? run.ex : run.hp;
     const dots = Array.from({ length: total }, (_, k) => `<span class="dot${k < pos ? ' done' : ''}${k === pos ? ' cur' : ''}"></span>`).join('');
-    return `<div class="mbar"><div class="mtitle">${m.lieu} Mission ${m.id} · ${esc(m.titre)}</div>
+    return `<div class="mbar"><div class="mtitle">${m.lieu} ${m.entr ? '' : `Mission ${m.id} · `}${esc(m.titre)}</div>
         <div class="dots" aria-label="exercice ${pos + 1} sur ${total}">${dots}</div><div class="clock" id="clock">⏱ ${minutes()} min</div></div>`;
   }
   function startClock() {
@@ -1019,6 +1027,7 @@
     const idx = run.phase === 'play' ? run.ex : run.hunt[run.hp];
     const ex = m.exercices[idx];
     run.ecran = 'ex'; saveRun();
+    if (run.entr && ENTR.porteFiche(run, idx)) return;
     // Porte d'entrée : lecture à voix haute, puis mini-question pour les problèmes.
     if (run.phase === 'play' && lectureActive(ex) && !run.lu[idx]) return showLecture(idx);
     if (run.phase === 'play' && ex.question && !run.comp[idx]) return showQuestion(idx);
@@ -1032,13 +1041,13 @@
       <article class="card ex k-${ex.kind}">
         <header class="ex-head" dir="${dir}"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2>
           ${canSpeak(lang) && ex.type !== 'reading' ? `<button type="button" class="btn tiny ghost" data-speak="1" title="Écouter la consigne">🔊</button>` : ''}</header>
-        ${ex.histoire ? `<div class="histoire">${rich(ex.histoire)}</div>` : ''}
+        ${ex.histoire ? `<div class="histoire"${ex.rtl ? ' dir="rtl"' : ''}>${rich(ex.histoire)}</div>` : ''}
         ${ex.consigne ? `<div class="consigne" dir="${dir}">${rich(ex.consigne)}</div>` : ''}
         ${ex.aide ? `<div class="aide" dir="${dir}">${rich(ex.aide)}</div>` : ''}${boutonLecon(ex)}
         <div class="ex-body" dir="${dir}"></div>
       </article>
       <div class="actions">${run.phase === 'play' && run.ex > 0 ? '<button class="btn ghost" data-prev="1">← Précédent</button>' : ''}
-        <button class="btn primary big" data-ok="1">${pos + 1 < total ? 'Valider ➜' : (run.phase === 'play' ? 'Terminer la mission 🏁' : 'Fin de la chasse 🔍')}</button></div>`, 'ex-screen');
+        <button class="btn primary big" data-ok="1">${pos + 1 < total ? 'Valider ➜' : (run.phase === 'play' ? (run.entr ? 'Terminer la séance 🏁' : 'Terminer la mission 🏁') : 'Fin de la chasse 🔍')}</button></div>`, 'ex-screen');
 
     const body = el.querySelector('.ex-body');
     const collect = T[ex.type].render(ex, run.answers[idx], body, { mission: m });
@@ -1075,6 +1084,7 @@
   }
   function endHunt() { run.final = gradeAll(run.answers); showCorrection(); }
 
+  const nomRun = m => (m.entr ? esc(m.titre) : `Mission ${m.id}`);
   function showReport() {
     const m = run.m, g = D.EQUIPE[TH.guideRapport];
     run.ecran = 'report'; saveRun();
@@ -1088,10 +1098,10 @@
       return `<li class="rep-row"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><span class="rep-t" dir="${ex.rtl ? 'rtl' : 'ltr'}">${rich(ex.titre)}</span>${badge}</li>`;
     }).join('');
     const line = tot === 0
-      ? TH.zeroErreur
-      : `Rapport de mission : il reste ${plural(tot, 'erreur cachée', 'erreurs cachées')}. ${TH.chercheSeul} Chaque erreur retrouvée vaut une étoile bonus.`;
+      ? (m.entr ? 'Rapport de séance : aucune erreur, bravo ! 🎉' : TH.zeroErreur)
+      : `Rapport de ${m.entr ? 'séance' : 'mission'} : il reste ${plural(tot, 'erreur cachée', 'erreurs cachées')}. ${TH.chercheSeul}${m.entr ? '' : ' Chaque erreur retrouvée vaut une étoile bonus.'}`;
     const el = screen(`
-      <div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">Mission ${m.id}</div><h1>Rapport de mission</h1></div></div>
+      <div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">${nomRun(m)}</div><h1>${m.entr ? 'Rapport de séance' : 'Rapport de mission'}</h1></div></div>
       <div class="briefing"><div class="guide"><div class="guide-av">${g.emoji}</div><div class="guide-name">${g.nom}</div></div><div class="bubble">${esc(line)}</div></div>
       <ul class="card report">${rows}</ul>
       <div class="actions">${tot ? '<button class="btn ghost" data-skip="1">Voir la correction sans chercher</button><button class="btn primary big" data-hunt="1">🔍 Chasser les erreurs</button>' : '<button class="btn primary big" data-skip="1">Voir la correction ➜</button>'}</div>`, 'report-screen');
@@ -1110,7 +1120,7 @@
       const premier = avecPremier && !r1.ok && r1.given !== r.given
         ? `<span class="r1">1er essai : <s>${vide(r1.given)}</s></span>` : '';
       return `<div class="res-row ${r.ok ? 'ok' : 'ko'}" dir="${r.dir}"><span class="mark">${r.ok ? '✔' : '✘'}</span>
-            <span class="rq">${rich(r.q)}</span>
+            <span class="rq">${r.fig || ''}${rich(r.q)}</span>
             <span class="ra">${r.ok ? `<b>${esc(r.exp)}</b>` : `<s>${vide(r.given)}</s> ${fl} <b>${esc(r.exp)}</b>`}</span>
             ${premier}${fixed ? `<span class="badge ok">🔍 réparée ${TH.seul}</span>` : ''}</div>`;
     }).join('') + '</div>';
@@ -1136,8 +1146,8 @@
         ${inner}${ex.aide ? `<div class="aide" dir="${dir}">${rich(ex.aide)}</div>` : ''}${boutonLecon(ex)}${ex.solution && GRADED(ex.type) ? `<div class="solution" dir="${dir}">${rich(ex.solution)}</div>` : ''}
         ${notes.length ? `<details class="parent"><summary>👨 Pour le parent</summary>${notes.map(n => `<p>${esc(n)}</p>`).join('')}</details>` : ''}</article>`;
     }).join('');
-    const el = screen(`<div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">Mission ${m.id}</div><h1>La correction</h1></div></div>
-      ${cards}<div class="actions"><button class="btn primary big" data-reward="1">🎁 Mes récompenses</button></div>`, 'corr-screen');
+    const el = screen(`<div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">${nomRun(m)}</div><h1>La correction</h1></div></div>
+      ${cards}<div class="actions"><button class="btn primary big" data-reward="1">${m.entr ? '🏋️ Mes progrès' : '🎁 Mes récompenses'}</button></div>`, 'corr-screen');
     el.querySelector('[data-reward]').onclick = showReward;
     brancherLecons(el);
   }
@@ -1162,6 +1172,7 @@
   }
 
   function showReward() {
+    if (run.entr) return ENTR.fin();
     const m = run.m, prev = mState(m.id);
     const gBefore = grade();
     const { pct, found, bonus, crit } = computeStars();
@@ -1231,6 +1242,7 @@
     if (!J.length) return '<p class="muted">Pas encore de travail enregistré.</p>';
     return `<table class="ptable journal"><tr><th>Jour</th><th>Mission</th><th>Exercices faits</th><th>Temps</th><th>Où en est-on</th></tr>${J.map(l => {
       const m = MISSIONS.find(x => x.id === l.m) || { id: l.m, lieu: '', titre: '' };
+      if (l.m === 'E') return `<tr><td>${dateCourte(l.d)}</td><td>🏋️ Entraînement</td><td>${l.exos || 0}</td><td>${duree(l.ms)}</td><td>${l.fini ? '✅ séance terminée' : '⏸ commencée'}</td></tr>`;
       const statut = l.fini ? `✅ terminée${l.etoiles ? ` · ⭐ ${l.etoiles}` : ''}`
         : (ec && ec.id === l.m && l.d === (S.journal.filter(x => x.m === l.m).slice(-1)[0] || {}).d ? `⏸ en cours : ${etapeEnCours(ec)}` : 'commencée');
       return `<tr><td>${dateCourte(l.d)}</td><td>${m.lieu} ${m.id}. ${esc(m.titre)}</td><td>${l.exos || 0} / ${m.exercices ? m.exercices.length : '?'}</td><td>${duree(l.ms)}</td><td>${statut}</td></tr>`;
@@ -1444,6 +1456,7 @@
         ${tuile('🏁', `${r.finies} / 10`, 'missions terminées')}${tuile('✏️', r.exos, 'exercices faits')}${tuile('📅', r.jours, 'jours de travail')}
         ${tuile('⏱', duree(r.ms), 'de travail')}${tuile('⭐', totalStars(), 'étoiles · ' + grade().nom)}${tuile('📖', bestFluence() ? bestFluence() + ' mots' : '-', 'meilleure lecture en 1 min')}</div>
         ${ec ? `<p class="reprise-note">⏸ Mission ${ec.id} en cours : ${etapeEnCours(ec)}.</p>` : ''}</div>
+      ${ENTR ? ENTR.parent() : ''}
       <div class="card"><h3>${TH.objTitre}</h3>
         <p>${TH.objIntro} Pour chacun : les réponses justes du premier coup, puis après la chasse aux erreurs, et l'évolution mission par mission.</p>
         ${sansDetail.length ? `<p class="muted small">Mission${sansDetail.length > 1 ? 's' : ''} ${sansDetail.join(', ')} : terminée${sansDetail.length > 1 ? 's' : ''} avant cette version du jeu, réponses non gardées. Elle${sansDetail.length > 1 ? 's' : ''} ne compte${sansDetail.length > 1 ? 'nt' : ''} pas dans les pourcentages ; étoiles, premier coup et lecture restent dans le tableau des missions.</p>` : ''}
@@ -1470,6 +1483,7 @@
       <div class="card"><button class="btn danger" data-reset="1">Effacer toute la progression</button></div>
       <div class="actions"><button class="btn primary" data-map="1">🗺️ Carte</button></div>`, 'parent-screen');
     el.addEventListener('change', e => { const k = e.target.dataset.set; if (k) { S.settings[k] = e.target.checked; save(); updateHeader(); } });
+    if (ENTR) ENTR.brancherParent(el);
     el.addEventListener('click', e => { const b = e.target.closest('[data-voir]'); if (b) showTravail(+b.dataset.voir); });
     el.querySelector('[data-reset]').onclick = () => {
       if (window.confirm('Effacer toutes les étoiles, missions, scores de lecture et tout le travail enregistré ?')) { S = fresh(); save(); showMap(); toast('Progression effacée.', 'info'); }
@@ -1570,6 +1584,7 @@
       case 'hunt': fakeRun(); run.phase = 'hunt'; run.hunt = run.first.map((r, k) => (r && r.some(x => !x.ok) ? k : -1)).filter(k => k >= 0); run.hp = +params.get('e') || 0; return showExercise();
       case 'correction': fakeRun(); run.answers = MISSIONS[mi].exercices.map((ex, k) => (k % 2 ? T[ex.type].correct(ex) : run.answers[k])); run.final = gradeAll(run.answers); return showCorrection();
       case 'reward': fakeRun(); run.final = gradeAll(MISSIONS[mi].exercices.map(ex => T[ex.type].correct(ex))); return showReward();
+      case 'entr': return ENTR ? ENTR.demo(params) : showMap();
       case 'carnet': return showCarnet();
       case 'parent': return showParent();
       case 'porte': return showPorteParent();
@@ -1894,11 +1909,23 @@
       check(run && run.idx === 2 && run.ex === 2 && !!app.querySelector('.ex-screen'), 'Mise à jour : la mission en cours ne reprend pas');
       run = null;
     } catch (e) { check(false, 'Mise à jour : ' + e.message); }
+    if (ENTR) {
+      const lireSiBesoin = () => { if (app.querySelector('[data-lire]')) lire(60000); if (app.querySelector('.question-screen')) { const q = run.m.exercices[run.ex].question; click(`[data-o="${q.opts.indexOf(q.a)}"]`); } };
+      out.push(ENTR.autotest(check, { app, click, lireSiBesoin }));
+    }
     out.push(`INFO   ${nChecks} vérifications, dont tableau de bord et mise à jour de la sauvegarde`);
     const head = `${fail ? 'AUTOTEST ECHEC' : 'AUTOTEST OK'} : ${MISSIONS.length} missions, ${nEx} exercices, ${nItems} items corrigés automatiquement, ${fail} échec(s)`;
     document.title = head;
     app.innerHTML = `<pre id="autotest">${esc([head].concat(out).join('\n'))}</pre>`;
   }
+
+  // Entraînement au quotidien : facultatif, seulement si le pack charge entrainement.js et son contenu.
+  const ENTR = window.MODULE_ENTRAINEMENT ? window.MODULE_ENTRAINEMENT({
+    T, TH, KIND, SFX, AUTO, DEMO, esc, rich, plural, today, deepCopy, compute, tokenize, dateCourte, minutes, couleur, pc,
+    S: () => S, setS: x => { S = x; }, run: () => run, setRun: x => { run = x; }, fresh, chargerEtat, save, saveRun, journalLigne, compterTemps, leaveRunOk,
+    screen, toast, confetti, missionBar, startClock, boutonLecon, brancherLecons, showExercise, showMap, reprendreEcran, gradeAll, demoAnswers,
+    ouvrirParent: () => { parentOuvert = true; showParent(); }
+  }) : null;
 
   updateHeader();
   // Demande au navigateur de ne pas effacer la progression quand l'appareil manque de place.

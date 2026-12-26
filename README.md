@@ -10,6 +10,11 @@ Jeu de révision pour la **3e année primaire** (programme tunisien, français s
 2. Menu ⋮ puis **Installer l'application** (ou **Ajouter à l'écran d'accueil**).
 3. L'icône 🕵️ apparaît sur l'écran d'accueil. Le jeu s'ouvre en plein écran et fonctionne ensuite **sans Internet**.
 
+## Deux parties
+
+- **Mes missions** : 10 missions pour consolider le programme du 1er trimestre.
+- **Mon entraînement** : une séance d'environ 10 minutes par jour sur le programme du **2e trimestre** (maths, arabe, éveil, français, anglais). Chaque notion nouvelle commence par une petite fiche de cours. Le jeu adapte ensuite le niveau et le rythme aux résultats : une notion ratée revient le lendemain, une notion réussie devient plus difficile, puis s'espace. Dans la zone parent, on peut indiquer ce qui a déjà été vu en classe.
+
 ## Comment se passe une mission
 
 - Avant chaque exercice, l'enfant **lit la consigne à voix haute**. Le micro vérifie seulement qu'il parle assez longtemps : rien n'est enregistré. Deux essais, puis l'exercice s'ouvre quand même.

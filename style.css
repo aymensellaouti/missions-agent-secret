@@ -132,7 +132,7 @@ h3 { margin: 0 0 .4em; color: var(--navy); }
 .lecon-x { position: absolute; top: 10px; left: 10px; z-index: 1; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--navy); color: #fff; font-size: 22px; cursor: pointer; }
 body.lecon-ouverte { overflow: hidden; }
 .aide { background: #fff8e1; border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-size: .95em; }
-.histoire { background: #f4f8fd; border-left: 5px solid var(--blue); border-radius: 10px; padding: 10px 14px; margin: 6px 0 10px; font-size: 1.02em; }
+.histoire { background: #f4f8fd; border-inline-start: 5px solid var(--blue); border-radius: 10px; padding: 10px 14px; margin: 6px 0 10px; font-size: 1.02em; }
 .item { padding: 10px 6px; border-bottom: 1px dashed #e1e7ef; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .item:last-child { border-bottom: 0; }
 input.in-num, input.in-text, input.tok-in { font: inherit; font-size: 1.1em; border: 3px solid #b9c8dc; border-radius: 12px; padding: 6px 10px; min-height: 48px; background: #fbfdff; }
@@ -373,3 +373,25 @@ details.parent summary { cursor: pointer; font-weight: 600; color: #5a3a8a; min-
   .diplome { margin: 0; }
 }
 .obj-bilan { background: #f6f9fd; border-radius: 12px; padding: 8px 12px; }
+
+/* ---------- Entraînement au quotidien ---------- */
+.onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.onglets button { font: inherit; font-weight: 700; color: var(--navy); background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 10px 8px; min-height: 60px; cursor: pointer; }
+.onglets button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.onglets small { display: block; font-weight: 400; font-size: .75em; opacity: .85; }
+.e-mat { padding: 12px 14px; }
+.e-notions { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.e-notion { font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; min-height: 76px; padding: 8px 10px; background: #f5f8fc; border: 2px solid var(--line); border-radius: 14px; color: var(--ink); cursor: pointer; }
+.e-notion bdi[dir="rtl"] { font-family: var(--font-ar); font-size: 1.2em; line-height: 1.25; }
+.e-notion.neuve { background: #fff; border-style: dashed; } .e-notion.acq { background: #fff6d8; border-color: var(--gold); } .e-notion:disabled { opacity: .55; cursor: default; }
+.e-etoiles { color: #d99a00; font-size: 1.15em; letter-spacing: 2px; white-space: nowrap; } .e-etoiles i { color: #ccd5e0; font-style: normal; }
+.e-fait { align-self: center; font-weight: 700; color: var(--green-d); }
+.e-score { font-size: 1.3em; margin: 0; }
+.e-bilan { list-style: none; } .e-bilan li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed #e1e7ef; } .e-bilan li:last-child { border: 0; }
+.e-t { flex: 1; } .e-t bdi { font-weight: 700; } .e-t small { display: block; color: var(--muted); }
+.f-intro { font-weight: 700; color: var(--navy); }
+.fiche { font-size: 1.05em; } .fiche[dir="rtl"] { font-size: 1.35em; }
+.f-but { font-weight: 700; } .f-sit { background: #f4f8fd; border-radius: 12px; padding: 10px 14px; } .f-ex { background: #e9f7ee; border-radius: 12px; padding: 10px 14px; }
+.fiche li { margin: 6px 0; }
+.fig { flex: none; display: block; } .item.choice .fig { margin-bottom: 6px; } .rq .fig { width: 64px; height: 64px; }
+.e-det { margin: 8px 0; } .e-det summary { cursor: pointer; padding: 8px 0; min-height: 40px; } .e-det select { font: inherit; min-height: 40px; max-width: 200px; }
