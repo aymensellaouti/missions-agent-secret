@@ -16,6 +16,8 @@
  *   &encours : une mission commencée ; &ancien=2 : 2 missions finies avant le tableau de bord
  *   ?demo=lecture&m=1&e=1&etat=attente|ecoute|echec|force|ok|sansmicro
  *   ?demo=question&m=1&e=1&etat=attente|aide
+ *   &juste : tout est juste (rapport) ; &rate : mission peu réussie (récompense) ; &mot : petit mot après un exercice
+ *   &feu : dans une démo, joue le feu d'artifice (sinon les captures sont figées) ; &fetes=non : fêtes coupées
  *   ?demo=entr&jours=12&ecran=accueil|fiche|ex|seance|fin (&n=m-sens&niv=2) : entraînement au quotidien
  * Autotest des données et des correcteurs : ?autotest
  */
@@ -107,7 +109,7 @@
   // lecons : leçons animées suivies jusqu'au bout (nombre de fois, date, scores du premier essai).
   // Toute nouvelle donnée s'AJOUTE à la sauvegarde : une sauvegarde d'une version
   // précédente doit toujours se charger sans rien perdre (testé par l'autotest).
-  const fresh = () => ({ missions: {}, fluence: {}, settings: { son: true, unParJour: false, voix: true }, encours: null, journal: [], travail: {}, lecons: {}, entr: {} });
+  const fresh = () => ({ missions: {}, fluence: {}, settings: { son: true, unParJour: false, voix: true, fetes: true }, encours: null, journal: [], travail: {}, lecons: {}, entr: {} });
   function chargerEtat(raw) {
     const s = Object.assign(fresh(), JSON.parse(raw));
     s.settings = Object.assign(fresh().settings, s.settings);
@@ -141,10 +143,13 @@
   /* Son (WebAudio) et voix (synthèse vocale)                            */
   /* ------------------------------------------------------------------ */
   let AC = null;
+  function audio() {
+    if (!S.settings.son || DEMO) return null;
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); return AC; } catch (e) { return null; }
+  }
   function tone(freqs, dur, type, gap) {
-    if (!S.settings.son || DEMO) return;
+    if (!audio()) return;
     try {
-      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
       freqs.forEach((f, i) => {
         const o = AC.createOscillator(), g = AC.createGain();
         const t = AC.currentTime + i * (gap || 0.09);
@@ -161,6 +166,7 @@
     ok: () => tone([523, 659, 784], 0.14),
     star: () => tone([880, 1175], 0.12, 'triangle'),
     unlock: () => tone([392, 523, 659, 784, 1046], 0.2, 'triangle', 0.1),
+    pouce: () => tone([440, 554, 659], 0.22, 'sine', 0.16),
     warn: () => tone([330, 247], 0.16, 'square', 0.12),
     end: () => tone([784, 659, 523, 784], 0.2, 'triangle', 0.15)
   };
@@ -651,14 +657,14 @@
         <label class="done-toggle${st.done ? ' on' : ''}"><input type="checkbox" data-done="1"${st.done ? ' checked' : ''}> ✅ J'ai fini sur mon cahier</label>
         <details class="parent"${st.checks.some(Boolean) ? ' open' : ''}><summary>👨 Vérification par le parent</summary>
           <div dir="${dir}">${ex.checklist.map((c, k) => `<label class="chk"><input type="checkbox" data-chk="${k}"${st.checks[k] ? ' checked' : ''}> ${esc(c)}</label>`).join('')}</div></details>`;
-      const said = {};
+      const said = {}; let fete = st.done; // un seul encouragement par exercice
       root.onclick = e => {
         const b = e.target.closest('[data-dict]'); if (!b) return;
         const k = +b.dataset.dict; said[k] = (said[k] || 0) + 1;
         speak(ex.dictee[k], 'fr');
       };
       root.addEventListener('change', e => {
-        if (e.target.dataset.done) { st.done = e.target.checked; e.target.parentElement.classList.toggle('on', st.done); SFX.tap(); }
+        if (e.target.dataset.done) { st.done = e.target.checked; e.target.parentElement.classList.toggle('on', st.done); if (st.done && !fete) { fete = true; ENC.cahierFait(); } else SFX.tap(); }
         if (e.target.dataset.chk) st.checks[+e.target.dataset.chk] = e.target.checked;
       });
       return () => ({ done: st.done, checks: st.checks.slice() });
@@ -1006,14 +1012,14 @@
     const o = document.createElement('div');
     o.className = 'lecon-o'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', L.titre);
     o.innerHTML = `<button type="button" class="lecon-x" aria-label="Fermer la leçon">✕</button><iframe src="${L.page}" title="${esc(L.titre)}" allow="autoplay; fullscreen"></iframe>`;
-    const cadre = o.querySelector('iframe');
+    const cadre = o.querySelector('iframe'); let suivie = false;
     const recu = e => {
       if (e.source !== cadre.contentWindow || !e.data || e.data.lecon !== id) return;
-      if (e.data.fini) leconFinie(id, e.data.juste, e.data.sur);
+      if (e.data.fini) { leconFinie(id, e.data.juste, e.data.sur); suivie = true; }
       if (e.data.fermer) fermer();
     };
     // Le chrono de la mission ne compte pas le temps passé dans la leçon.
-    const fermer = () => { if (!o.isConnected) return; window.removeEventListener('message', recu); o.remove(); document.body.classList.remove('lecon-ouverte'); if (run) run.t0 += Date.now() - t0; };
+    const fermer = () => { if (!o.isConnected) return; window.removeEventListener('message', recu); o.remove(); document.body.classList.remove('lecon-ouverte'); if (run) run.t0 += Date.now() - t0; if (suivie) ENC.leconFaite(); };
     window.addEventListener('message', recu);
     o.querySelector('.lecon-x').onclick = fermer;
     document.body.classList.add('lecon-ouverte'); document.body.appendChild(o);
@@ -1038,7 +1044,7 @@
     const pos = run.phase === 'play' ? run.ex : run.hp;
     const el = screen(`${missionBar()}
       ${run.phase === 'hunt' ? `<div class="hunt-banner">🔍 <b>Chasse aux erreurs</b> : ${plural(nErr, 'erreur cachée', 'erreurs cachées')} dans cet exercice. Relis, trouve et répare !</div>` : ''}
-      <article class="card ex k-${ex.kind}">
+      <article class="card ex k-${ex.kind}">${CPT.etiquette(ex)}
         <header class="ex-head" dir="${dir}"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2>
           ${canSpeak(lang) && ex.type !== 'reading' ? `<button type="button" class="btn tiny ghost" data-speak="1" title="Écouter la consigne">🔊</button>` : ''}</header>
         ${ex.histoire ? `<div class="histoire"${ex.rtl ? ' dir="rtl"' : ''}>${rich(ex.histoire)}</div>` : ''}
@@ -1071,8 +1077,14 @@
       run.answers[idx] = ans;
       SFX.ok();
       if (run.phase === 'play' && !(run.valides || (run.valides = {}))[idx]) { run.valides[idx] = 1; journalLigne(m.id).exos++; }
-      if (run.phase === 'play') { run.ex++; if (run.ex < m.exercices.length) showExercise(); else endPlay(); }
-      else { run.hp++; if (run.hp < run.hunt.length) showExercise(); else endHunt(); }
+      if (run.phase === 'play') {
+        run.ex++;
+        if (run.ex < m.exercices.length) { showExercise(); ENC.exerciceFait(run.ex, m.exercices.length, !msg); } else endPlay();
+      } else {
+        const g = T[ex.type].grade(ex, ans), reste = g.filter(r => !r.ok).length;
+        run.hp++; if (run.hp < run.hunt.length) showExercise(); else endHunt();
+        ENC.chasseFaite(g.filter((r, j) => r.ok && !run.first[idx][j].ok).length, reste);
+      }
     };
   }
 
@@ -1080,12 +1092,13 @@
   function endPlay() {
     run.first = gradeAll(run.answers);
     run.firstAnswers = deepCopy(run.answers);
-    showReport();
+    showReport(true);
   }
   function endHunt() { run.final = gradeAll(run.answers); showCorrection(); }
 
   const nomRun = m => (m.entr ? esc(m.titre) : `Mission ${m.id}`);
-  function showReport() {
+  // fete : fin du dernier exercice (une reprise réaffiche le rapport sans rejouer la fête).
+  function showReport(fete) {
     const m = run.m, g = D.EQUIPE[TH.guideRapport];
     run.ecran = 'report'; saveRun();
     const errs = run.first.map(r => (r ? r.filter(x => !x.ok).length : 0));
@@ -1095,17 +1108,19 @@
       if (ex.type === 'reading') badge = `<span class="badge info">📖 ${S.fluence[m.id] ? S.fluence[m.id] + ' mots' : 'lecture'}</span>`;
       else if (ex.type === 'paper') badge = `<span class="badge info">📝 cahier</span>`;
       else badge = errs[k] ? `<span class="badge err">🔍 ${plural(errs[k], 'erreur')}</span>` : `<span class="badge ok">✔ 0 erreur</span>`;
-      return `<li class="rep-row"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><span class="rep-t" dir="${ex.rtl ? 'rtl' : 'ltr'}">${rich(ex.titre)}</span>${badge}</li>`;
+      return `<li class="rep-row"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><span class="rep-t"><bdi dir="${ex.rtl ? 'rtl' : 'ltr'}">${rich(ex.titre)}</bdi>${CPT.etiquette(ex)}</span>${badge}</li>`;
     }).join('');
+    const bilan = ENC.rapport(CPT.trier(CPT.resultats(m.exercices, run.first), 100));
     const line = tot === 0
       ? (m.entr ? 'Rapport de séance : aucune erreur, bravo ! 🎉' : TH.zeroErreur)
       : `Rapport de ${m.entr ? 'séance' : 'mission'} : il reste ${plural(tot, 'erreur cachée', 'erreurs cachées')}. ${TH.chercheSeul}${m.entr ? '' : ' Chaque erreur retrouvée vaut une étoile bonus.'}`;
     const el = screen(`
       <div class="mission-banner small"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">${nomRun(m)}</div><h1>${m.entr ? 'Rapport de séance' : 'Rapport de mission'}</h1></div></div>
+      ${ENC.html(bilan)}
       <div class="briefing"><div class="guide"><div class="guide-av">${g.emoji}</div><div class="guide-name">${g.nom}</div></div><div class="bubble">${esc(line)}</div></div>
       <ul class="card report">${rows}</ul>
       <div class="actions">${tot ? '<button class="btn ghost" data-skip="1">Voir la correction sans chercher</button><button class="btn primary big" data-hunt="1">🔍 Chasser les erreurs</button>' : '<button class="btn primary big" data-skip="1">Voir la correction ➜</button>'}</div>`, 'report-screen');
-    if (!tot) { confetti(120); SFX.unlock(); }
+    if (fete) ENC.jouer(bilan.genre);
     const h = el.querySelector('[data-hunt]');
     if (h) h.onclick = () => { run.phase = 'hunt'; run.hunt = errs.map((n, k) => (n ? k : -1)).filter(k => k >= 0); run.hp = 0; showExercise(); };
     el.querySelector('[data-skip]').onclick = () => { run.final = run.first; showCorrection(); };
@@ -1142,7 +1157,7 @@
         inner = `<p>${a.done ? '✅ Fait sur le cahier.' : '⏳ Pas encore fait sur le cahier.'}</p><div class="solution" dir="${dir}"><b>Corrigé pour le parent :</b> ${rich(ex.solution || '')}</div>`;
       }
       const notes = [ex.note].concat(GRADED(ex.type) && ex.items ? ex.items.map(it => it.note) : []).filter(Boolean);
-      return `<article class="card corr k-${ex.kind}"><header class="ex-head" dir="${dir}"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2></header>
+      return `<article class="card corr k-${ex.kind}">${CPT.etiquette(ex)}<header class="ex-head" dir="${dir}"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2></header>
         ${inner}${ex.aide ? `<div class="aide" dir="${dir}">${rich(ex.aide)}</div>` : ''}${boutonLecon(ex)}${ex.solution && GRADED(ex.type) ? `<div class="solution" dir="${dir}">${rich(ex.solution)}</div>` : ''}
         ${notes.length ? `<details class="parent"><summary>👨 Pour le parent</summary>${notes.map(n => `<p>${esc(n)}</p>`).join('')}</details>` : ''}</article>`;
     }).join('');
@@ -1192,9 +1207,11 @@
     const ng = nextGrade();
     const t = minutes();
     const idx = run.idx;
-    const labels = ['Mission terminée', `70 % juste du premier coup (toi : ${Math.round(pct * 100)} %)`, 'Tout est réparé à la fin'];
+    const labels = ['Mission terminée', '70 % juste du premier coup', 'Tout est réparé à la fin'];
+    // Le résultat se dit compétence par compétence ; les étoiles restent la récompense du jeu.
+    const comp = CPT.resultats(m.exercices, run.first, run.final), fete = ENC.mission(Object.assign({ pct, tout: s === 3, repare: found }, CPT.trier(comp, 80)));
     const el = screen(`
-      <h1 class="center">${esc(TH.felicitations)}</h1>
+      <h1 class="center">${esc(TH.felicitations)}</h1>${ENC.html(fete)}
       <div class="big-stars">${crit.map((c, k) => `<span class="bstar${c ? ' won' : ''}" style="--d:${0.3 + k * 0.45}s">★</span>`).join('')}</div>
       <ul class="card crit">${crit.map((c, k) => `<li class="${c ? 'ok' : ''}">${c ? '⭐' : '☆'} ${esc(labels[k])}</li>`).join('')}
         ${found ? `<li class="ok bonus">✨ +${plural(bonus, 'étoile bonus', 'étoiles bonus')} : ${plural(found, 'erreur retrouvée', 'erreurs retrouvées')} ${TH.toutSeul} !${found > bonus ? ` <span class="muted small">(2 étoiles bonus au maximum par mission)</span>` : ''}</li>` : ''}
@@ -1207,7 +1224,7 @@
       <div class="actions">${m.id === MISSIONS.length ? '<button class="btn primary big" data-diplome="1">🏅 Mon diplôme</button>' : ''}
         <button class="btn ${m.id === MISSIONS.length ? 'ghost' : 'primary big'}" data-map="1">🗺️ Retour à la carte</button></div>`, 'reward-screen');
     crit.forEach((c, k) => { if (c) setTimeout(SFX.star, 300 + k * 450); });
-    setTimeout(() => confetti(180), 200);
+    setTimeout(() => ENC.jouer(fete.genre), 1300); // après les étoiles
     el.querySelector('[data-map]').onclick = () => { run = null; showMap({ justDone: firstTime ? idx : null }); };
     const dp = el.querySelector('[data-diplome]'); if (dp) dp.onclick = () => { run = null; showDiplome(); };
   }
@@ -1401,7 +1418,7 @@
       const e = essais[quel]; if (!e) return showParent();
       a1 = e.a1; a2 = e.a2; flu = e.flu;
       const g = gradeEssai(m, a2).filter(Boolean).flat();
-      entete = `<p>✅ Terminée le <b>${dateCourte(e.d)}</b> · ⭐ ${e.etoiles} · premier coup : <b>${e.pct} %</b> · après la chasse : <b>${pc(g.filter(x => x.ok).length, g.length)} %</b> · ⏱ ${duree(e.ms)}</p>`;
+      entete = `<p>✅ Terminée le <b>${dateCourte(e.d)}</b> · ⭐ ${e.etoiles} · ⏱ ${duree(e.ms)} · erreurs restantes après la chasse : <b>${g.filter(x => !x.ok).length}</b></p><p>Premier coup, par compétence : ${CPT.pastilles(CPT.resultats(m.exercices, gradeEssai(m, a1), gradeEssai(m, a2)))}</p>`;
     }
     const onglets = essais.map((e, i) => ({ k: i, lab: `${i === 0 ? '1re fois' : 'Rejouée'} · ${dateCourte(e.d)}` })).concat(ec ? [{ k: 'encours', lab: '⏸ En cours' }] : []);
     const g1 = gradeEssai(m, a1), g2 = gradeEssai(m, a2);
@@ -1427,7 +1444,7 @@
           : '<p class="muted small">Vérification du parent pas encore cochée.</p>');
       }
       const notes = [ex.note].concat(GRADED(ex.type) && ex.items ? ex.items.map(it => it.note) : []).filter(Boolean);
-      return `<article class="card corr k-${ex.kind}"><header class="ex-head" dir="${dir}"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2></header>
+      return `<article class="card corr k-${ex.kind}">${CPT.etiquette(ex)}<header class="ex-head" dir="${dir}"><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2></header>
         <div class="bilan-ex" dir="ltr">${bilan}<span class="obj-tags">${objs}</span></div>${inner}
         ${notes.length ? `<details class="parent"><summary>👨 Pièges fréquents</summary>${notes.map(n => `<p>${esc(n)}</p>`).join('')}</details>` : ''}</article>`;
     }).join('');
@@ -1443,6 +1460,10 @@
     el.querySelector('[data-retour]').onclick = () => showParent();
   }
 
+  // Missions, pour l'évaluation par compétence : chaque passage gardé compte, à sa date.
+  const seriesMissions = () => MISSIONS.flatMap(m => essaisDe(m).flatMap(e => CPT.resultats(m.exercices, gradeEssai(m, e.a1), gradeEssai(m, e.a2)).map(x => Object.assign(x, { d: e.d }))));
+  const lectureEval = imp => { const r = imp.find(x => x.o.id === TH.objLecture); return r && r.pts.length ? etatObjectif(r) : null; };
+
   function showParent() {
     if (!leaveRunOk()) return;
     if (!parentOuvert && !params.has('demo')) return showPorteParent();
@@ -1456,6 +1477,7 @@
         ${tuile('🏁', `${r.finies} / 10`, 'missions terminées')}${tuile('✏️', r.exos, 'exercices faits')}${tuile('📅', r.jours, 'jours de travail')}
         ${tuile('⏱', duree(r.ms), 'de travail')}${tuile('⭐', totalStars(), 'étoiles · ' + grade().nom)}${tuile('📖', bestFluence() ? bestFluence() + ' mots' : '-', 'meilleure lecture en 1 min')}</div>
         ${ec ? `<p class="reprise-note">⏸ Mission ${ec.id} en cours : ${etapeEnCours(ec)}.</p>` : ''}</div>
+      ${CPT.evaluation(seriesMissions().concat(ENTR ? ENTR.series() : []), lectureEval(imp))}
       ${ENTR ? ENTR.parent() : ''}
       <div class="card"><h3>${TH.objTitre}</h3>
         <p>${TH.objIntro} Pour chacun : les réponses justes du premier coup, puis après la chasse aux erreurs, et l'évolution mission par mission.</p>
@@ -1464,8 +1486,8 @@
         ${['haute', 'moyenne', 'basse'].map(p => `<h4 class="obj-prio ${p}">${PRIO[p]}</h4><div class="obj-grid">${imp.filter(x => x.o.priorite === p).map(carteObjectif).join('')}</div>`).join('')}
         <p class="muted small">L'état se calcule sur les deux dernières missions qui travaillent l'objectif. 🟢 réussi : au moins 85 % juste du premier coup, sans mission sous 60 % · 🟡 encore fragile : au moins 60 % · 🔴 à retravailler : moins de 60 %. Les tâches sur papier comptent quand vous avez coché leur vérification.</p></div>
       <div class="card"><h3>📂 Le travail de chaque mission</h3>
-        <div class="tscroll"><table class="ptable"><tr><th>Mission</th><th>Réponses</th><th>Étoiles</th><th>Premier coup</th><th>Lecture</th><th>Consignes lues</th><th>Questions comprises</th></tr>
-        ${MISSIONS.map(m => { const s = mState(m.id), l = s.lecture; return `<tr><td>${m.id}. ${esc(m.titre)}</td><td>${voir(m)}</td><td>${s.done ? '★'.repeat(s.stars) + (s.bonus ? ` +${s.bonus}` : '') : (ec && ec.id === m.id ? '⏸ en cours' : '-')}</td><td>${s.done ? s.pct + ' %' : '-'}</td><td>${S.fluence[m.id] || '-'}</td><td>${l && l.total ? `${l.lues}/${l.total}${l.forcees ? ` <span class="muted small">(${l.forcees} passée${l.forcees > 1 ? 's' : ''})</span>` : ''}${l.sansMicro ? ` <span class="muted small">(${l.sansMicro} sans micro)</span>` : ''}` : '-'}</td><td>${l && l.questions ? `${l.comprises}/${l.questions}` : '-'}</td></tr>`; }).join('')}</table></div>
+        <div class="tscroll"><table class="ptable"><tr><th>Mission</th><th>Réponses</th><th>Étoiles</th><th>Premier coup, par compétence</th><th>Lecture</th><th>Consignes lues</th><th>Questions comprises</th></tr>
+        ${MISSIONS.map(m => { const s = mState(m.id), l = s.lecture; return `<tr><td>${m.id}. ${esc(m.titre)}</td><td>${voir(m)}</td><td>${s.done ? '★'.repeat(s.stars) + (s.bonus ? ` +${s.bonus}` : '') : (ec && ec.id === m.id ? '⏸ en cours' : '-')}</td><td>${s.done ? (e => (e ? CPT.pastilles(CPT.resultats(m.exercices, gradeEssai(m, e.a1), gradeEssai(m, e.a2))) : `${s.pct} % <span class="muted small">(réponses non gardées)</span>`))(essaisDe(m)[0]) : '-'}</td><td>${S.fluence[m.id] || '-'}</td><td>${l && l.total ? `${l.lues}/${l.total}${l.forcees ? ` <span class="muted small">(${l.forcees} passée${l.forcees > 1 ? 's' : ''})</span>` : ''}${l.sansMicro ? ` <span class="muted small">(${l.sansMicro} sans micro)</span>` : ''}` : '-'}</td><td>${l && l.questions ? `${l.comprises}/${l.questions}` : '-'}</td></tr>`; }).join('')}</table></div>
         <p class="muted small">« 👁 Voir » : chaque exercice avec sa réponse, celle du premier essai et la bonne réponse. «&nbsp;Consignes lues&nbsp;» : lues assez longtemps au micro. «&nbsp;Passée&nbsp;» : deux essais trop courts, l'exercice s'est ouvert quand même. «&nbsp;Questions comprises&nbsp;» : bonne réponse à «&nbsp;Qu'est-ce qu'on te demande&nbsp;?&nbsp;» en deux essais au plus.</p></div>
       <div class="card"><h3>🗓️ Travail réalisé</h3>
         <div class="tscroll">${travailTable(60)}</div>
@@ -1473,7 +1495,8 @@
       <div class="card"><h3>Réglages</h3>
         <label class="chk"><input type="checkbox" data-set="son"${S.settings.son ? ' checked' : ''}> Sons du jeu</label>
         <label class="chk"><input type="checkbox" data-set="unParJour"${S.settings.unParJour ? ' checked' : ''}> Une seule nouvelle mission par jour (limite le temps d'écran)</label>
-        <label class="chk"><input type="checkbox" data-set="voix"${S.settings.voix !== false ? ' checked' : ''}> 🎙️ Lire chaque consigne à voix haute avant de jouer (micro)</label></div>
+        <label class="chk"><input type="checkbox" data-set="voix"${S.settings.voix !== false ? ' checked' : ''}> 🎙️ Lire chaque consigne à voix haute avant de jouer (micro)</label>
+        <label class="chk"><input type="checkbox" data-set="fetes"${S.settings.fetes !== false ? ' checked' : ''}> 🎆 Fêtes animées : feu d'artifice, applaudissements, petits mots pendant les exercices (sans cela, les messages d'encouragement restent, sans animation)</label></div>
       <div class="card"><h3>Comment ça marche</h3>
         <p>Une mission par jour pendant les vacances, puis deux ou trois par semaine. Compter 15 à 20 minutes. Les rédactions, la dictée et la copie se font sur le cahier papier : l'écran sert aux exercices qui se corrigent seuls.</p>
         <p>À la fin d'une mission, le jeu annonce seulement le nombre d'erreurs par exercice. ${TH.prenom} part à leur recherche (chasse aux erreurs) ; chaque erreur retrouvée ${TH.seul} rapporte une étoile bonus (2 au maximum par mission, pour qu'il ne soit jamais rentable de se tromper exprès). Puis la correction complète s'affiche, avec des notes pour vous.</p>
@@ -1500,7 +1523,7 @@
         <div class="d-gadgets">${MISSIONS.filter(m => mState(m.id).done).map(m => m.gadget.emoji).join(' ')}</div>
         <p class="d-sign">${TH.signature} : ..........................................</p></div>
       <div class="actions"><button class="btn ghost" data-print="1">🖨️ Imprimer</button><button class="btn primary" data-map="1">🗺️ Carte</button></div>`, 'diplome-screen');
-    if (allDone) { confetti(220); SFX.unlock(); }
+    if (allDone) ENC.jouer('trophee');
     el.querySelector('[data-print]').onclick = () => window.print();
     el.querySelector('[data-map]').onclick = () => showMap();
   }
@@ -1564,7 +1587,7 @@
       S.journal.push({ d: '2026-12-21', m: m.id, exos: 3, ms: 7 * 60000, fini: false });
     }
     const fakeRun = () => {
-      run = { idx: mi, m: MISSIONS[mi], ex: 0, answers: MISSIONS[mi].exercices.map(demoAnswers), phase: 'play', t0: Date.now() - 9 * 60000, warned: true, hunt: [], hp: 0 };
+      run = { idx: mi, m: MISSIONS[mi], ex: 0, answers: MISSIONS[mi].exercices.map(ex => (params.has('juste') ? deepCopy(T[ex.type].correct(ex)) : demoAnswers(ex))), phase: 'play', t0: Date.now() - 9 * 60000, warned: true, hunt: [], hp: 0 };
       run.first = gradeAll(run.answers); run.firstAnswers = deepCopy(run.answers);
       const exs = MISSIONS[mi].exercices.map((ex, k) => [k, ex]);
       run.lu = Object.fromEntries(exs.filter(([, ex]) => lectureActive(ex)).map(([k]) => [k, { s: k === 1 ? 'force' : 'ok' }]));
@@ -1572,7 +1595,7 @@
     };
     switch (what) {
       case 'brief': return showBriefing(mi);
-      case 'ex': run = { idx: mi, m: MISSIONS[mi], ex: +params.get('e') || 0, answers: [], phase: 'play', t0: Date.now(), warned: true, hunt: [], hp: 0, lu: toutLu(MISSIONS[mi]), comp: toutLu(MISSIONS[mi]) }; return showExercise();
+      case 'ex': run = { idx: mi, m: MISSIONS[mi], ex: +params.get('e') || 0, answers: [], phase: 'play', t0: Date.now(), warned: true, hunt: [], hp: 0, lu: toutLu(MISSIONS[mi]), comp: toutLu(MISSIONS[mi]) }; showExercise(); if (params.has('mot')) ENC.exerciceFait(run.ex, run.m.exercices.length, true); return;
       case 'lecture': case 'question': {
         const e = +params.get('e') || 0;
         run = { idx: mi, m: MISSIONS[mi], ex: e, answers: [], phase: 'play', t0: Date.now(), warned: true, hunt: [], hp: 0, lu: {}, comp: {} };
@@ -1580,10 +1603,10 @@
         if (!MISSIONS[mi].exercices[e].question) return showExercise();
         return showQuestion(e, params.get('etat'));
       }
-      case 'report': fakeRun(); return showReport();
+      case 'report': fakeRun(); return showReport(true);
       case 'hunt': fakeRun(); run.phase = 'hunt'; run.hunt = run.first.map((r, k) => (r && r.some(x => !x.ok) ? k : -1)).filter(k => k >= 0); run.hp = +params.get('e') || 0; return showExercise();
       case 'correction': fakeRun(); run.answers = MISSIONS[mi].exercices.map((ex, k) => (k % 2 ? T[ex.type].correct(ex) : run.answers[k])); run.final = gradeAll(run.answers); return showCorrection();
-      case 'reward': fakeRun(); run.final = gradeAll(MISSIONS[mi].exercices.map(ex => T[ex.type].correct(ex))); return showReward();
+      case 'reward': fakeRun(); run.final = params.has('rate') ? run.first : gradeAll(MISSIONS[mi].exercices.map(ex => T[ex.type].correct(ex))); if (params.has('rate')) run.first.forEach(r => r && r.forEach((x, j) => { if (j % 3 < 2) x.ok = false; })); return showReward();
       case 'entr': return ENTR ? ENTR.demo(params) : showMap();
       case 'carnet': return showCarnet();
       case 'parent': return showParent();
@@ -1826,6 +1849,7 @@
         run.answers = m.exercices.map(demoAnswers); showExercise();
         for (let k = 0; k < m.exercices.length; k++) { passerPorte(); click('[data-ok]'); }
         check(!!app.querySelector('.report-screen'), `${where} : pas de rapport à la fin`);
+        check(!!app.querySelector('.fete-pouce') && !app.querySelector('.fete-bravo'), `${where} : avec des erreurs, un pouce est attendu`);
         const nGraded = m.exercices.filter(ex => GRADED(ex.type)).length;
         check(app.querySelectorAll('.badge.err').length === nGraded, `${where} : le rapport devrait signaler ${nGraded} exercices à reprendre`);
         m.exercices.forEach((ex, k) => { run.answers[k] = deepCopy(T[ex.type].correct(ex)); });
@@ -1838,6 +1862,7 @@
         check(st.done && st.stars >= 2 && st.bonus > 0, `${where} : récompense inattendue ${JSON.stringify(st)}`);
         const nLire = m.exercices.filter(lectureActive).length, nQm = m.exercices.filter(ex => ex.question).length;
         check(st.lecture && st.lecture.total === nLire && st.lecture.lues === nLire && st.lecture.questions === nQm && st.lecture.comprises === nQm, `${where} : bilan de lecture inattendu ${JSON.stringify(st.lecture)}`);
+        check(!!app.querySelector('.reward-screen .fete'), `${where} : pas d'encouragement à la fin`);
         click('[data-map]');
         if (i + 1 < MISSIONS.length) check(!!app.querySelector(`.node.open[data-m="${i + 1}"]`), `${where} : la mission suivante ne s'ouvre pas`);
       } catch (e) { check(false, `${where} : ${e.message}`); }
@@ -1864,6 +1889,7 @@
       entrer(false);
       check(!!app.querySelector('.porte-screen'), 'Porte parent : un mauvais résultat ouvre la zone');
       entrer(true);
+      check(app.querySelectorAll('.evaluation .ev').length >= 8 && !/globale? :/.test(app.querySelector('.evaluation').textContent), 'Tableau de bord : évaluation par compétence absente');
       check(app.querySelectorAll('.obj-card').length === OBJ.length && !!app.querySelector('.obj-bilan') && app.querySelectorAll('[data-voir]').length === 10, 'Tableau de bord : objectifs ou boutons Voir absents');
       click('[data-voir="3"]');
       check(!!app.querySelector('.travail-screen') && !!app.querySelector('.travail-screen .r1') && !!app.querySelector('.travail-screen .res-row .badge.ok'), 'Relecture : premier essai ou réparation absents');
@@ -1909,6 +1935,35 @@
       check(run && run.idx === 2 && run.ex === 2 && !!app.querySelector('.ex-screen'), 'Mise à jour : la mission en cours ne reprend pas');
       run = null;
     } catch (e) { check(false, 'Mise à jour : ' + e.message); }
+    // Compétences, évaluation et encouragements.
+    try {
+      const vues = new Set();
+      MISSIONS.forEach(m => m.exercices.forEach((ex, k) => {
+        const L = CPT.deExercice(ex); L.forEach(x => vues.add(x[0]));
+        check(L.length > 0 && L.every(CPT.connue), `M${m.id} ex${k + 1} : compétence absente ou inconnue`);
+      }));
+      Object.keys((D.COMPETENCES || {}).ex || {}).forEach(k => { const [m, e] = k.split('.'); check(MISSIONS[m - 1] && MISSIONS[m - 1].exercices[e - 1], `Compétence d'un exercice inexistant : ${k}`); });
+      check(OBJ.every(o => CPT.connue(((D.COMPETENCES || {}).obj || {})[o.id])), 'Compétences : un objectif n\'en a pas');
+      const sr = (nom, d, n, ok1, ok2, comp) => ({ comp: comp || 'ma.pose', nom, d, n, ok1, ok2 }), ev = L => CPT.evaluer(L)[0];
+      check(ev([sr('a', '1', 5, 5, 5), sr('a', '2', 5, 4, 5)]).cls === 'vert', 'Évaluation : réussi');
+      check(ev([sr('a', '1', 5, 5, 5), sr('a', '2', 5, 5, 5), sr('b', '2', 5, 2, 2)]).cls === 'jaune', 'Évaluation : un savoir-faire raté empêche « réussi »');
+      const p1 = ev([sr('a', '1', 5, 0, 0), sr('a', '2', 5, 0, 0), sr('a', '3', 5, 5, 5), sr('a', '4', 5, 5, 5)]);
+      check(p1.cls === 'vert' && p1.progres === 100, 'Évaluation : les anciens échecs ne doivent plus peser, le progrès se voit');
+      check(ev([sr('a', '1', 5, 1, 5)]).attention && !ev([sr('a', '1', 5, 1, 1)]).attention, 'Évaluation : attention ou à réexpliquer');
+      check(CPT.evaluer([sr('a', '1', 5, 5, 5), sr('b', '1', 5, 0, 0, 'fr.conj')]).map(e => e.cls).join() === 'vert,rouge', 'Évaluation : deux compétences ne se mélangent pas');
+      check(/après la première mission/.test(CPT.evaluation([], null)), 'Évaluation : écran vide');
+      // Le petit mot pendant une mission ne dit jamais si les réponses sont justes.
+      S = fresh(); run = { idx: 0, m: MISSIONS[0], ex: 0, answers: [], phase: 'play', t0: Date.now(), warned: true, hunt: [], hp: 0, lu: toutLu(MISSIONS[0]), comp: toutLu(MISSIONS[0]) };
+      const mot = juste => { run.ex = 0; run.answers[0] = juste ? deepCopy(T[MISSIONS[0].exercices[0].type].correct(MISSIONS[0].exercices[0])) : demoAnswers(MISSIONS[0].exercices[0]); showExercise(); check(!!app.querySelector('.ex-screen .comp'), 'Étiquette de compétence absente'); click('[data-ok]'); const x = document.querySelector('.petit-mot'); return x ? x.textContent.replace(/·.*/, '') : ''; };
+      check(mot(true) && mot(true) === mot(false), 'Petit mot : il ne doit pas dépendre des réponses');
+      S.settings.fetes = false; document.querySelectorAll('.petit-mot').forEach(x => x.remove());
+      check(!mot(true), 'Fêtes coupées : aucun petit mot attendu'); run = null; S = fresh();
+      const cas = [ENC.rapport({ reussis: ['x'], fragiles: [] }), ENC.rapport({ reussis: ['x'], fragiles: ['y'] }), ENC.rapport({ reussis: [], fragiles: ['y'] }), ENC.mission({ pct: 1, tout: true, reussis: ['x'], fragiles: [] }), ENC.mission({ pct: .5, reussis: [], fragiles: ['y'], repare: 1 }),
+        ENC.seance({ acquis: ['x'], montes: [], reussis: [], fragiles: ['y'] }), ENC.seance({ acquis: [], montes: ['x'], reussis: [], fragiles: [] }), ENC.seance({ acquis: [], montes: [], reussis: ['x'], fragiles: ['y'] }), ENC.seance({ acquis: [], montes: [], reussis: [], fragiles: ['y'] })];
+      check(cas.map(x => x.genre).join() === 'bravo,pouce,pouce,trophee,pouce,trophee,bravo,bien,pouce', 'Encouragements : ' + cas.map(x => x.genre).join());
+      check(cas.every(x => !/undefined|null|\s:\s*\./.test(ENC.html(x)) && !/intelligent|génie|parfait/i.test(ENC.html(x))), 'Encouragements : message vide ou compliment sur la personne');
+      out.push(`INFO   compétences : ${vues.size} domaines travaillés dans les missions`);
+    } catch (e) { check(false, 'Compétences et encouragements : ' + e.message); }
     if (ENTR) {
       const lireSiBesoin = () => { if (app.querySelector('[data-lire]')) lire(60000); if (app.querySelector('.question-screen')) { const q = run.m.exercices[run.ex].question; click(`[data-o="${q.opts.indexOf(q.a)}"]`); } };
       out.push(ENTR.autotest(check, { app, click, lireSiBesoin }));
@@ -1919,9 +1974,13 @@
     app.innerHTML = `<pre id="autotest">${esc([head].concat(out).join('\n'))}</pre>`;
   }
 
+  // Encouragements et compétences : deux modules du moteur, chargés avant ce fichier.
+  const ENC = window.MODULE_ENCOURAGEMENTS({ TH, esc, S: () => S, audio, SFX, confetti, DEMO, montrer: params.has('feu') });
+  const CPT = window.MODULE_COMPETENCES({ D, TH, esc, pc, plural, couleur, objItem });
+  if (DEMO && params.get('fetes') === 'non') S.settings.fetes = false;
   // Entraînement au quotidien : facultatif, seulement si le pack charge entrainement.js et son contenu.
   const ENTR = window.MODULE_ENTRAINEMENT ? window.MODULE_ENTRAINEMENT({
-    T, TH, KIND, SFX, AUTO, DEMO, esc, rich, plural, today, deepCopy, compute, tokenize, dateCourte, minutes, couleur, pc,
+    ENC, CPT, T, TH, KIND, SFX, AUTO, DEMO, esc, rich, plural, today, deepCopy, compute, tokenize, dateCourte, minutes, couleur, pc,
     S: () => S, setS: x => { S = x; }, run: () => run, setRun: x => { run = x; }, fresh, chargerEtat, save, saveRun, journalLigne, compterTemps, leaveRunOk,
     screen, toast, confetti, missionBar, startClock, boutonLecon, brancherLecons, showExercise, showMap, reprendreEcran, gradeAll, demoAnswers,
     ouvrirParent: () => { parentOuvert = true; showParent(); }

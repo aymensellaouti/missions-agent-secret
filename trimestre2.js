@@ -8,36 +8,7 @@
  */
 (function () {
   'use strict';
-  const c = (q, a, ...faux) => ({ q, a, opts: [a, ...faux] });
-  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-
-  /* ---------- dessins ---------- */
-  const svg = (w, h, s) => `<svg class="fig" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${s}</svg>`;
-  function horloge(h, m) {
-    const p = (a, l) => [60 + l * Math.sin(a * Math.PI / 180), 60 - l * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1));
-    const [hx, hy] = p(30 * (h % 12) + m / 2, 27), [mx, my] = p(6 * m, 42);
-    return svg(120, 120, `<circle cx="60" cy="60" r="56" fill="#fff" stroke="#1b4d89" stroke-width="5"/>${range(1, 12).map(k => { const [x, y] = p(30 * k, 44); return `<text x="${x}" y="${+y + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#5b6576">${k}</text>`; }).join('')}
-      <line x1="60" y1="60" x2="${mx}" y2="${my}" stroke="#2e86de" stroke-width="4" stroke-linecap="round"/><line x1="60" y1="60" x2="${hx}" y2="${hy}" stroke="#b83220" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="60" r="5" fill="#1d2430"/>`);
-  }
-  function polygone(n, rot, aplati) {
-    const pts = range(0, n - 1).map(k => { const a = (rot + 360 * k / n) * Math.PI / 180; return `${(65 + 52 * Math.cos(a)).toFixed(1)},${(60 + 52 * aplati * Math.sin(a)).toFixed(1)}`; });
-    return svg(130, 120, `<polygon points="${pts.join(' ')}" fill="#dcecff" stroke="#1b4d89" stroke-width="5" stroke-linejoin="round"/>`);
-  }
-  function angle(deg, rot) {
-    const b = a => { const t = a * Math.PI / 180; return [70 + 60 * Math.cos(t), 65 - 60 * Math.sin(t)]; };
-    const xy = [[70, 65], b(rot), b(rot + deg)], cx = (Math.min(...xy.map(p => p[0])) + Math.max(...xy.map(p => p[0]))) / 2, cy = (Math.min(...xy.map(p => p[1])) + Math.max(...xy.map(p => p[1]))) / 2;
-    const [s, u, v] = xy.map(p => [(p[0] - cx + 65).toFixed(1), (p[1] - cy + 65).toFixed(1)].join(' '));
-    return svg(130, 130, `<path d="M${u}L${s}L${v}" fill="none" stroke="#1b4d89" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`);
-  }
-
-  /* ---------- petits outils de génération ---------- */
-  const G = ['إسكندر', 'عزيز', 'يوسف', 'ياسين'], F = ['بيّة', 'ساندرا'];
-  const QUOI = 'ماذا يُطلَب منّي أن أجد؟';
-  const eq = (q, a, o) => Object.assign({ q, a, ltr: true }, o);
-  // n items différents (même question jamais deux fois dans un exercice).
-  const serie = (n, f) => { const vus = new Set(), out = []; for (let k = 0; out.length < n && k < 400; k++) { const it = f(out.length); if (it && !vus.has(it.q + (it.fig || ''))) { vus.add(it.q + (it.fig || '')); out.push(it); } } return out; };
-  const produit = (r, A, B) => { const a = r.un(A), b = r.un(B); return eq(`{${a}} × {${b}} =`, a * b); };
-  const autres = (r, bon, liste, n) => r.tirer([...new Set(liste)].filter(x => x !== bon), n);
+  const { c, range, horloge, polygone, angle, QUOI, eq, serie, produit, autres, achat, VF, ajouter, MAT } = window.OUTILS_TRIMESTRE;
 
   /* ================================ MATHS ================================ */
   const HEURES = ['', 'الواحدة', 'الثّانية', 'الثّالثة', 'الرّابعة', 'الخامسة', 'السّادسة', 'السّابعة', 'الثّامنة', 'التّاسعة', 'العاشرة', 'الحادية عشرة', 'الثّانية عشرة'];
@@ -49,8 +20,6 @@
   }) });
   const NOM_POLY = { 3: 'مثلّث', 4: 'رباعيّ أضلاع', 5: 'خماسيّ أضلاع', 6: 'سداسيّ أضلاع' };
   const NOM_ANGLE = ['زاوية قائمة', 'زاوية حادّة', 'زاوية منفرجة'];
-  const CHOSES = [['كرّاسات', 'الكرّاس الواحد', 100, 900], ['أقلام', 'القلم الواحد', 100, 800], ['كرات', 'الكرة الواحدة', 500, 1500], ['قصص', 'القصّة الواحدة', 500, 1200], ['عصائر', 'العصير الواحد', 300, 900]];
-  const achat = r => { const [choses, une, a, b] = r.un(CHOSES), g = r.ent(0, 1), nom = r.un(g ? G : F), n = r.ent(4, 6), p = r.ent(a / 100, Math.min(b, Math.floor(6000 / n)) / 100 | 0) * 100; return { choses, une, nom, n, p, acheta: g ? 'اشترى' : 'اشترت', a: g ? 'معه' : 'معها', reste: g ? 'له' : 'لها', paya: g ? 'دفع' : 'دفعت' }; };
 
   const MATHS = [
     { id: 'm-nombres', titre: 'أعداد من 4 أرقام فيها أصفار', src: 'Guide officiel, période 3 (leçons 18 et 20)',
@@ -144,7 +113,6 @@
   ];
 
   /* ================================ ÉVEIL ================================ */
-  const VF = (q, a) => c(q + ' …', a ? 'صحيح' : 'خطأ', a ? 'خطأ' : 'صحيح');
   const EVEIL = [
     { id: 'e-respiration', titre: 'التّنفّس : حركات القفص الصّدريّ', src: 'Manuel, p. 63',
       fiche: { but: 'سأتعلّم ماذا يحدث في صدري عندما أتنفّس.', sit: '🎈 أضع يدي على صدري وأتنفّس بعمق. أشعر أنّ صدري يكبر ثمّ يصغر. لماذا؟',
@@ -187,8 +155,5 @@
         { type: 'choice', consigne: 'صحيح أو خطأ؟', banque: [VF('كلّ عمل يحتاج إلى طاقة.', 1), VF('الشّمس مصدر للطّاقة.', 1), VF('القوّة لا تستطيع أن توقف جسمًا متحرّكًا.', 0), VF('الحجر الذي أتركه يسقط نحو الأرض.', 1), VF('المكواة تحوّل الكهرباء إلى حرارة.', 1), VF('الإنسان لا يحتاج إلى طاقة عندما يمشي.', 0), VF('الرّياح يمكن أن تنتج الكهرباء.', 1)] }] }
   ];
 
-  window.AGENT_T2 = { trimestre: '2e trimestre', MATIERES: [
-    { id: 'maths', nom: 'Maths', nomAr: 'الرّياضيات', kind: 'maths', rtl: true, notions: MATHS },
-    { id: 'eveil', nom: 'Éveil', nomAr: 'الإيقاظ العلمي', kind: 'ev', rtl: true, notions: EVEIL }
-  ] };
+  ajouter('t2', '2e trimestre', [MAT.maths(MATHS), MAT.eveil(EVEIL)]);
 })();

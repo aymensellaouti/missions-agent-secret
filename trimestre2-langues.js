@@ -4,9 +4,7 @@
  */
 (function () {
   'use strict';
-  const c = (q, a, ...faux) => ({ q, a, opts: [a, ...faux] });
-  const uniq = L => [...new Set(L)];
-  const serie = (n, f) => { const vus = new Set(), out = []; for (let k = 0; out.length < n && k < 400; k++) { const it = f(out.length); if (it && !vus.has(it.q)) { vus.add(it.q); out.push(it); } } return out; };
+  const { c, serie, conj, hom, ajouter, MAT } = window.OUTILS_TRIMESTRE;
 
   /* ================================ ARABE ================================ */
   const VERBES = [['لعب', 'في السّاحة'], ['كتب', 'الدّرس'], ['خرج', 'من القسم'], ['رسم', 'شجرة'], ['جلس', 'تحت الزّيتونة'], ['فتح', 'الباب'], ['دخل', 'إلى المكتبة'], ['شرب', 'الماء'], ['ركب', 'الحافلة'], ['حمل', 'المحفظة'], ['قفز', 'عاليًا'], ['رجع', 'إلى المنزل']];
@@ -77,29 +75,22 @@
   ];
 
   /* =============================== FRANÇAIS =============================== */
-  const P = ['Je', 'Tu', 'Il', 'Nous', 'Vous', 'Elles'];
   const PRES = { aller: ['vais', 'vas', 'va', 'allons', 'allez', 'vont'], faire: ['fais', 'fais', 'fait', 'faisons', 'faites', 'font'], venir: ['viens', 'viens', 'vient', 'venons', 'venez', 'viennent'], dire: ['dis', 'dis', 'dit', 'disons', 'dites', 'disent'], voir: ['vois', 'vois', 'voit', 'voyons', 'voyez', 'voient'], prendre: ['prends', 'prends', 'prend', 'prenons', 'prenez', 'prennent'], pouvoir: ['peux', 'peux', 'peut', 'pouvons', 'pouvez', 'peuvent'], vouloir: ['veux', 'veux', 'veut', 'voulons', 'voulez', 'veulent'] };
   const er = v => ['ai', 'as', 'a', 'ons', 'ez', 'ont'].map(f => v + f);
   const FUT = { jouer: er('jouer'), chanter: er('chanter'), gagner: er('gagner'), regarder: er('regarder'), dessiner: er('dessiner'), 'être': er('ser'), avoir: er('aur'), aller: er('ir'), faire: er('fer') };
   const SUITE = { aller: 'à la plage', faire: 'un gâteau', venir: 'au stade', dire: 'la vérité', voir: 'la mer', prendre: 'le bus', pouvoir: 'jouer dehors', vouloir: 'jouer au ballon', jouer: 'au ballon', chanter: 'une chanson', gagner: 'le match', regarder: 'les étoiles', dessiner: 'une fusée', 'être': 'à l\'heure', avoir: 'un vélo' };
-  const suj = (i, f) => (i === 0 && /^[aeiouéê]/.test(f) ? 'J\'' : P[i] + ' ');
-  const conj = (table, verbes, quand, ecrit) => r => ({ items: serie(6, i => {
-    const v = r.un(verbes), F = table[v], a = F[i], q0 = `${quand}${quand ? suj(i, a).replace(/^./, x => x.toLowerCase()) : suj(i, a)}`;
-    return ecrit ? { q: `${q0}(${v}) __ ${SUITE[v]}.`, a: [a], mode: 'nocase' } : c(`${q0}… ${SUITE[v]}. (${v})`, a, ...r.tirer(uniq(F).filter(x => x !== a), 3));
-  }) });
   const CARTE = 'Dans le grenier de sa grand-mère, Sandra ouvre une vieille malle. Sous un chapeau plein de poussière, elle trouve une carte dessinée à la main. Une croix rouge est tracée près du figuier. « Vite, prends la pelle ! » crie-t-elle à Aziz. Les deux amis creusent pendant longtemps. Soudain, la pelle fait « clong ». Dans une boîte en fer, il y a des billes, une photo et un petit mot : « Bravo ! J\'ai caché ce trésor quand j\'avais huit ans. Mamie. »';
   const MATCH = 'Le match est presque fini et le score est de 2 à 2. Yassine a mal au genou, mais il ne dit rien. Il reçoit le ballon tout près du but. Il pourrait tirer. Pourtant, il lève la tête et voit Youssef, tout seul devant le but vide. Yassine lui fait la passe. But ! Les joueurs portent Youssef sur leurs épaules. Alors Youssef montre Yassine du doigt et crie : « C\'est grâce à lui ! »';
   const PAIN = 'Il fait encore nuit quand Monsieur Salah arrive à la boulangerie. Il met de la farine, de l\'eau, du sel et de la levure dans le pétrin. Ensuite, la pâte se repose sous un linge et elle gonfle. À cinq heures, il glisse les baguettes dans le four. Une bonne odeur envahit la rue. À six heures et demie, Baya pousse la porte : « Bonjour ! Deux baguettes bien dorées, s\'il vous plaît. » Monsieur Salah sourit : elle est toujours la première.';
-  const hom = (paires, [a, b]) => paires.map(([q, k]) => c(q, k ? b : a, k ? a : b));
   const FRANCAIS = [
     { id: 'f-present', titre: 'Le présent des verbes fréquents', src: 'Progression type du CE2, périodes 3 et 4',
       fiche: { but: 'tu vas apprendre à conjuguer au présent des verbes qu\'on utilise tous les jours : aller, faire, dire, venir, voir, prendre, pouvoir, vouloir.', sit: '📞 Aziz téléphone : « Je viens au stade, et vous, vous faites quoi ? » Ces verbes changent beaucoup : on les apprend par cœur, petit à petit.',
         regles: ['Aller : je vais, tu vas, il va, nous allons, vous allez, ils vont.', 'Attention : vous **faites**, vous **dites** (pas de -ez !).', 'Pouvoir et vouloir : je peu**x**, tu peu**x**, je veu**x**, tu veu**x**.', 'Avec ils ou elles : ils **font**, ils **vont**, ils vienn**ent**, ils prenn**ent**.'], ex: 'Vous faites un gâteau et ils viennent le manger.' },
-      niv: [{ type: 'choice', consigne: 'Choisis la bonne forme du verbe au présent.', gen: conj(PRES, ['aller', 'faire', 'venir'], '') }, { type: 'choice', consigne: 'Choisis la bonne forme du verbe au présent.', gen: conj(PRES, ['dire', 'voir', 'prendre', 'pouvoir', 'vouloir'], '') }, { type: 'text', consigne: 'Écris le verbe au présent.', gen: conj(PRES, Object.keys(PRES), '', 1) }] },
+      niv: [{ type: 'choice', consigne: 'Choisis la bonne forme du verbe au présent.', gen: conj(PRES, SUITE, ['aller', 'faire', 'venir'], '') }, { type: 'choice', consigne: 'Choisis la bonne forme du verbe au présent.', gen: conj(PRES, SUITE, ['dire', 'voir', 'prendre', 'pouvoir', 'vouloir'], '') }, { type: 'text', consigne: 'Écris le verbe au présent.', gen: conj(PRES, SUITE, Object.keys(PRES), '', 1) }] },
     { id: 'f-futur', titre: 'Le futur', src: 'Progression type du CE2, périodes 3 et 4',
       fiche: { but: 'tu vas apprendre à parler de ce qui se passera plus tard.', sit: '🚀 Yassine rêve : « Quand je serai grand, j\'irai dans l\'espace et je regarderai la Terre ! »',
         regles: ['Verbes en -er : je garde l\'infinitif et j\'ajoute **-ai, -as, -a, -ons, -ez, -ont**.', 'Être : je **ser**ai · Avoir : j\'**aur**ai · Aller : j\'**ir**ai · Faire : je **fer**ai.', 'Demain, bientôt, plus tard annoncent souvent le futur.'], ex: 'Demain, nous jouer**ons** au ballon.' },
-      niv: [{ type: 'choice', consigne: 'Choisis la bonne forme du verbe au futur.', gen: conj(FUT, ['jouer', 'chanter', 'gagner', 'regarder', 'dessiner'], 'Demain, ') }, { type: 'choice', consigne: 'Choisis la bonne forme du verbe au futur.', gen: conj(FUT, ['être', 'avoir', 'aller', 'faire'], 'Demain, ') }, { type: 'text', consigne: 'Écris le verbe au futur.', gen: conj(FUT, Object.keys(FUT), 'Demain, ', 1) }] },
+      niv: [{ type: 'choice', consigne: 'Choisis la bonne forme du verbe au futur.', gen: conj(FUT, SUITE, ['jouer', 'chanter', 'gagner', 'regarder', 'dessiner'], 'Demain, ') }, { type: 'choice', consigne: 'Choisis la bonne forme du verbe au futur.', gen: conj(FUT, SUITE, ['être', 'avoir', 'aller', 'faire'], 'Demain, ') }, { type: 'text', consigne: 'Écris le verbe au futur.', gen: conj(FUT, SUITE, Object.keys(FUT), 'Demain, ', 1) }] },
     { id: 'f-gn', titre: 'Les accords dans le groupe nominal', lien: 5, src: 'Progression type du CE2, périodes 3 et 4',
       fiche: { but: 'tu vas apprendre à accorder le déterminant, le nom et l\'adjectif.', sit: '🎽 Le nom est le capitaine de l\'équipe : le déterminant et l\'adjectif portent le même maillot que lui.',
         regles: ['Nom féminin : l\'adjectif prend souvent un **-e** (une grande maison).', 'Nom au pluriel : le nom et l\'adjectif prennent un **-s** (des chats noirs).', 'Les noms en -al font souvent **-aux**, et ceux en -eau font **-eaux**.'], ex: 'un petit chat noir → des petit**s** chat**s** noir**s**.' },
@@ -176,7 +167,5 @@
         { type: 'text', consigne: 'Write the missing word.', n: 5, banque: [['The cat is (sous) __ the bed.', 'under'], ['The milk is (dans) __ the fridge.', 'in'], ['The lamp is (sur) __ the table.', 'on'], ['(Où est) __ the ball?', 'where\'s', 'where is'], ['There (être) __ two dogs.', 'are'], ['There (être) __ a cat.', 'is'], ['The shoes are (sous) __ the chair.', 'under']].map(([q, ...a]) => ({ q, a, mode: 'nocase' })) }] }
   ];
 
-  const M = window.AGENT_T2.MATIERES;
-  M.splice(1, 0, { id: 'arabe', nom: 'Arabe', nomAr: 'العربيّة', kind: 'ar', rtl: true, notions: ARABE });
-  M.push({ id: 'francais', nom: 'Français', kind: 'fr', notions: FRANCAIS }, { id: 'anglais', nom: 'Anglais', kind: 'en', notions: ANGLAIS });
+  ajouter('t2', '2e trimestre', [MAT.arabe(ARABE), MAT.francais(FRANCAIS), MAT.anglais(ANGLAIS)]);
 })();

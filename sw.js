@@ -7,8 +7,8 @@
  * stockage des caches : chaque jeu ne supprime QUE ses propres anciens caches (PREFIXE).
  */
 const PREFIXE = 'agent';
-const VERSION = PREFIXE + '-e0edaa8b36';
-const FICHIERS = ['./', 'index.html', 'style.css', 'theme.css', 'missions.js', 'jeu.js', 'entrainement.js','trimestre2-langues.js','trimestre2.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
+const VERSION = PREFIXE + '-57645d5884';
+const FICHIERS = ['./', 'index.html', 'style.css', 'theme.css', 'missions.js', 'encouragements.js', 'competences.js', 'jeu.js', 'entrainement.js','trimestre-competences.js','trimestre-outils.js','trimestre1-langues.js','trimestre1.js','trimestre2-langues.js','trimestre2.js','trimestre3-langues.js','trimestre3.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
 // Leçons animées du pack, écrites par outils/assembler.sh (vide si le pack n'en a pas).
 const LECONS = ['lecons/soustraction/ch01/audio/ar/accueil.mp3','lecons/soustraction/ch01/audio/ar/calcul.mp3','lecons/soustraction/ch01/audio/ar/contexte.mp3','lecons/soustraction/ch01/audio/ar/ecart.mp3','lecons/soustraction/ch01/audio/ar/echange.mp3','lecons/soustraction/ch01/audio/ar/final1.mp3','lecons/soustraction/ch01/audio/ar/finish.mp3','lecons/soustraction/ch01/audio/ar/intro.mp3','lecons/soustraction/ch01/audio/ar/q1.mp3','lecons/soustraction/ch01/audio/ar/q2.mp3','lecons/soustraction/ch01/audio/ar/timings.js','lecons/soustraction/ch01/audio/ar/wrap.mp3','lecons/soustraction/ch01/audio/ar/zeros.mp3','lecons/soustraction/ch01/index.html','lecons/soustraction/lib/book.css','lecons/soustraction/lib/engine.css','lecons/soustraction/lib/engine.js','lecons/soustraction/lib/volume.css','lecons/soustraction/lib/volume.js'];
 

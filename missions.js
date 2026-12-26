@@ -505,5 +505,24 @@
     soustraction: { titre: 'أطرح بالزّيادة', bouton: 'شاهد الدّرس', page: 'lecons/soustraction/ch01/index.html', obj: 1 }
   };
 
-  window.AGENT_DATA = { TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS, LECONS };
+  // Compétence travaillée [domaine, savoir-faire], affichée sur chaque exercice et utilisée par l'évaluation
+  // de la zone parent (moteur-missions/competences.js) : par objectif, ou propre à un exercice (« mission.exercice »).
+  const COMPETENCES = {
+    obj: {
+      1: ['ma.pose', 'Soustraire avec retenue'], 2: ['ma.mesures', 'Convertir m, dm et cm'], 3: ['ma.problemes', 'Choisir les données et l\'opération'],
+      4: ['fr.voix', 'Lire de façon fluide'], 5: ['fr.ortho', 'Accorder dans la phrase'], 6: ['me.consignes', 'Lire toute la consigne'],
+      7: ['fr.ecrire', 'Écrire et ponctuer des phrases'], 8: ['ma.pose', 'Additionner avec retenue'], 9: ['fr.gram', 'Trouver le sujet et accorder le verbe'],
+      10: ['fr.lire', 'Comprendre une histoire et déduire'], 11: ['fr.voc', 'Utiliser des mots précis'], 12: ['ma.temps', 'Lire l\'heure et calculer une durée'],
+      13: ['fr.ortho', 'Écrire les mots à retenir'], 14: ['en.phrases', 'Utiliser am, is et are'], 15: ['ar.conj', 'Conjuguer au passé, au singulier'],
+      16: ['ev.vivant', 'Distinguer ovipares et vivipares']
+    },
+    ex: {
+      '2.2': ['ma.mesures', 'Comparer et ranger des longueurs'], '3.5': ['fr.gram', 'Reconnaître et ponctuer une phrase'], '3.6': ['fr.gram', 'Reconnaître et ponctuer une phrase'],
+      '4.5': ['ar.conj', 'Changer de personne (verbe et possessif)'], '6.1': ['ma.mental', 'Soustraire de tête'], '6.4': ['fr.gram', 'Trouver le verbe et son infinitif'],
+      '6.5': ['fr.conj', 'Conjuguer au présent'], '6.6': ['en.phrases', 'Écrire une phrase : majuscules et espaces'], '7.1': ['ma.mesures', 'Comparer et ranger des longueurs'],
+      '8.5': ['fr.ortho', 'Choisir -é ou -er'], '9.4': ['me.consignes', 'Recopier sans erreur'], '9.5': ['en.phrases', 'Écrire une phrase : majuscules et espaces']
+    }
+  };
+
+  window.AGENT_DATA = { TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS, LECONS, COMPETENCES };
 })();

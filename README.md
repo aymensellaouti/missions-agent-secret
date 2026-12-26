@@ -13,7 +13,7 @@ Jeu de révision pour la **3e année primaire** (programme tunisien, français s
 ## Deux parties
 
 - **Mes missions** : 10 missions pour consolider le programme du 1er trimestre.
-- **Mon entraînement** : une séance d'environ 10 minutes par jour sur le programme du **2e trimestre** (maths, arabe, éveil, français, anglais). Chaque notion nouvelle commence par une petite fiche de cours. Le jeu adapte ensuite le niveau et le rythme aux résultats : une notion ratée revient le lendemain, une notion réussie devient plus difficile, puis s'espace. Dans la zone parent, on peut indiquer ce qui a déjà été vu en classe.
+- **Mon entraînement** : une séance d'environ 10 minutes par jour sur le programme des **trois trimestres** (maths, arabe, éveil, français, anglais). Chaque notion nouvelle commence par une petite fiche de cours. Le jeu adapte ensuite le niveau et le rythme aux résultats : une notion ratée revient le lendemain, une notion réussie devient plus difficile, puis s'espace. Dans la zone parent, on peut indiquer ce qui a déjà été vu en classe.
 
 ## Comment se passe une mission
 
