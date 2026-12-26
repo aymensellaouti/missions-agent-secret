@@ -17,7 +17,7 @@ if (location.protocol === 'file:') window.AudioContext = undefined;
 <script src="audio/ar/timings.js"></script>
 <script>
 'use strict';
-const CHAPTER = { number: 1, title: 'أطرح بالزّيادة', minutes: 5, language: 'ar' };
+const CHAPTER = { number: 1, title: 'أطرح بالزّيادة', minutes: 6, language: 'ar' };
 // Une couleur par rang, des unités aux milliers ; la même partout dans la leçon.
 const RANG = ['#1b7fc4', '#d9612b', '#2f8a54', '#7a4cc2'], NOMS = ['آحاد', 'عشرات', 'مئات', 'آلاف'];
 const DANS = ['الآحاد', 'العشرات', 'المئات', 'الآلاف'];
@@ -120,12 +120,42 @@ function affiche(a, b, r) {
 }
 
 /* ---------- déroulé ---------- */
+// Ouverture de toute leçon : accueil et objectif, situation de la vie courante, puis le blocage.
 const BEATS = [
-  ['intro', 'أطرح بالزّيادة', m => {
+  ['accueil', 'ماذا نتعلّم اليوم؟', m => {
     const p = G(panel(0), { o: 0 }); show(p, .1, .4);   // rien sous l'écran de démarrage
+    T(p, 'مرحبًا بك! 👋', { x: 800, y: 175, size: 72, weight: 800, anchor: 'middle', fill: COL.task });
+    mot(p, 'في هذا الدّرس، نتعلّم كيف نطرح عددًا من عدد آخر.', 800, 275, m('but'), { size: 46, weight: 700 });
+    [['💡', 'أفهم الحيلة', 'o1'], ['✏️', 'أطرح خطوة خطوة', 'o2'], ['✅', 'أتثبّت من النّتيجة', 'o3']].forEach(([ico, s, k], i) => {
+      const g = G(p, { x: 1260 - i * 460, y: 380, o: 0 });   // de droite à gauche, dans l'ordre de lecture
+      mk('rect', { x: -205, y: 0, width: 410, height: 270, rx: 28, fill: RANG[i], 'fill-opacity': .1, stroke: RANG[i], 'stroke-width': 4 }, g);
+      T(g, ico, { x: 0, y: 125, size: 92, anchor: 'middle' });
+      T(g, s, { x: 0, y: 215, size: 42, weight: 700, anchor: 'middle', fill: RANG[i] });
+      tw(g, { o: 1, y: 350 }, m(k), .5, out);
+    });
+  }],
+  ['contexte', 'حكاية المكتبة', m => {
+    const p = panel(0), L = 40, X = 1470;   // 52 livres sur deux étagères, rangés à partir de la droite
+    const n1 = G(p, { o: 0 }); show(n1, m('livres')); hide(n1, m('pris') + .2, .2);
+    chiffre(n1, '52', 230, 320, 130, RANG[0]); mot(n1, 'كتابًا', 230, 395, m('livres'), { size: 44 });
+    for (const y of [300, 510]) mk('rect', { x: X - 26 * L - 14, y, width: 26 * L + 28, height: 14, rx: 6, fill: '#a9774a' }, p);
+    for (let i = 0; i < 52; i++) {
+      const e = i % 26, haut = 118 + (i * 37) % 34, g = G(p, { o: 0 }), pris = i >= 35;
+      mk('rect', { x: X - (e + 1) * L + 3, y: (i < 26 ? 300 : 510) - haut, width: L - 6, height: haut, rx: 5, fill: RANG[(i * 7) % 4] }, g);
+      mk('rect', { x: X - (e + 1) * L + 3, y: (i < 26 ? 300 : 510) - haut + 20, width: L - 6, height: 9, fill: '#fff', 'fill-opacity': .6 }, g);
+      show(g, m('livres') + i * .025, .25);
+      if (pris) tw(g, { o: 0, y: 70 }, m('pris') + .3 + (51 - i) * .09, .4);   // les 17 empruntés partent un par un
+    }
+    const n2 = G(p, { o: 0 }); show(n2, m('pris') + .5);
+    chiffre(n2, '−17', 230, 320, 130, RANG[1]); mot(n2, 'استعارها التّلاميذ', 230, 395, m('pris') + .5, { size: 38 });
+    mot(p, 'كم كتابًا بقي في المكتبة؟', 800, 625, m('reste'), { size: 54, weight: 800, fill: COL.task });
+    show(chiffre(p, '\u200E52 − 17 = ؟', 800, 715, 70, COL.chalk, 0), m('op') + .6);
+  }],
+  ['intro', 'لا أستطيع!', m => {
+    const p = panel(0);
     const c = operation(p, 52, 17, 1080, 300), dit = lignes(p, 480, 440);
     surligne(p, c, 0, m('bloc'), m('titre'));
-    dit('2 − 7 = ؟', m('bloc'), RANG[0], 76);
+    dit('2 − 7 = ؟', m('bloc'), RANG[0], 76); dit('هناك حيلة! 💡', m('calme'), COL.task, 60);
     const g = G(p, { o: 0, y: 20 });
     T(g, 'أطرح بالزّيادة', { x: 460, y: 450, size: 84, weight: 800, anchor: 'middle', fill: COL.task });
     hide(S.x = p.children[p.children.length - 2], m('titre') - .1, .2); tw(g, { o: 1, y: 0 }, m('titre'), .6, out);
@@ -195,6 +225,7 @@ const BEATS = [
     dit('أتثبّت بالجمع', m('preuve'), COL.good, 50);
     chiffre(g, '35 + 17 =', 1050, 490, 78); const r = chiffre(g, '52', 1300, 490, 78, COL.good, 0); show(r, m('ok')); pulse(r, m('ok') + .1, 1.4);
     const v = chiffre(g, '✔', 1130, 630, 110, COL.good, 0); show(v, m('ok') + .5);
+    mot(p, 'بقي في المكتبة 35 كتابًا. 📚', 1100, 720, m('livres'), { size: 46, weight: 700, fill: COL.task });
   }],
   ['q2', 'دوري', () => { panel(0); }, { ask: done => quiz(SCREEN, [{ id: 'c-posee', prompt: ['أنجز العمليّة. اكتب الحَمْل في الخانة الصّفراء.'], build: posee(84, 36) }], done, 'دوري') }],
   ['zeros', 'مع الأصفار', m => {
@@ -227,7 +258,7 @@ const BEATS = [
   // Fin : le jeu qui affiche la leçon est prévenu, avec le score du premier essai.
   ['finish', 'انتهى الدّرس', () => { panel(0); }, { ask: () => {
     finishCard();
-    document.querySelector('.fin .kicker').textContent = 'أحسنت! انتهى الدّرس.';
+    document.querySelector('.fin .kicker').textContent = 'أحسنت! الآن تعرف كيف تطرح بالزّيادة.';
     const total = Object.values(SCORE).reduce((s, v) => [s[0] + v.right, s[1] + v.total], [0, 0]);
     const dansJeu = parent !== window, retour = document.querySelector('.fin .acts a');
     if (dansJeu) parent.postMessage({ lecon: 'soustraction', fini: true, juste: total[0], sur: total[1] }, '*');
