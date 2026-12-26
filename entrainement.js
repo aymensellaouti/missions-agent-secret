@@ -18,13 +18,13 @@ window.MODULE_ENTRAINEMENT = function (J) {
   TRIS.forEach(tri => tri.MATIERES.forEach((mat, r) => { mat.rang = r; mat.notions.forEach((n, k) => NOTIONS.push(Object.assign(n, { tri, mat, rang: k }))); }));
   const parId = id => NOTIONS.find(n => n.id === id);
   const SEUIL = 80, BAS = 50, MAX_JOUR = 3;
-  const NOM_NIV = ['', 'Découverte', 'En progrès', 'Expert'];
+  const NOM_NIV = J.TH.niveaux || ['', 'Découverte', 'En progrès', 'Expert'];
 
   /* ---------- état : S.entr (s'ajoute à la sauvegarde du jeu) ---------- */
   // n[id] : niv 1 à 3, serie de réussites, acq (maîtrisée : nombre de révisions réussies + 1), due (date),
   // h : [date, niveau, justes au 1er essai, justes après la chasse, total], fiche : à remontrer, vus : tirages.
   // pri[id] : 'oui' (vue en classe, à travailler maintenant) ou 'non' (pas encore). encours : séance interrompue.
-  const E = () => { const S = J.S(); const e = S.entr && typeof S.entr === 'object' ? S.entr : (S.entr = {}); ['n', 'pri'].forEach(k => { if (!e[k] || typeof e[k] !== 'object') e[k] = {}; }); if (!Array.isArray(e.seances)) e.seances = []; return e; };
+  const E = () => { const S = J.S(); const e = S.entr && typeof S.entr === 'object' ? S.entr : (S.entr = {}); ['n', 'pri'].forEach(k => { if (!e[k] || typeof e[k] !== 'object') e[k] = {}; }); if (!Array.isArray(e.seances)) e.seances = []; if (!Array.isArray(e.err)) e.err = []; return e; };
   const etat = id => E().n[id];
   // Trimestre en cours : choisi par le parent (S.entr.tri), sinon d'après la date. Les séances le suivent ;
   // l'enfant peut ouvrir les autres trimestres (vue), pour revoir ou prendre de l'avance.
@@ -122,14 +122,14 @@ window.MODULE_ENTRAINEMENT = function (J) {
       if (s.fiche) fiches[k] = 1;
       return fabriquer(n, s.niv, r, s.vus);
     });
-    const m = { id: 'E', entr: true, lieu: '🏋️', titre, exercices, guide: 'aziz' };
+    const m = { id: 'E', entr: true, lieu: '🏋️', titre, exercices, guide: J.TH.guideRapport };
     J.setRun({ idx: -1, m, entr: true, fiches, ex: 0, answers: [], phase: 'play', t0: Date.now(), tick: Date.now(), warned: false, hunt: [], hp: 0, lu: {}, comp: {} });
-    J.SFX.ok(); J.journalLigne('E'); J.showExercise();
+    J.journalLigne('E'); J.showExercise();
   }
   const faitesAujourdhui = () => E().seances.filter(s => s.d === today()).length;
   function peutJouer() {
     if (faitesAujourdhui() < MAX_JOUR || J.DEMO) return true;
-    J.SFX.warn(); J.toast('🌙 Bravo, tu as assez travaillé pour aujourd\'hui ! À demain.', 'info'); return false;
+    J.toast('🌙 Bravo, tu as assez travaillé pour aujourd\'hui ! À demain.', 'info'); return false;
   }
   function neuve(f) {
     const e = E(); if (!peutJouer()) return;
@@ -144,13 +144,13 @@ window.MODULE_ENTRAINEMENT = function (J) {
   const enCours = () => { const c = E().encours; return c && c.m && Array.isArray(c.m.exercices) && c.m.exercices.every(x => T[x.type] && parId(x.notion)) ? c : null; };
   function reprendre() {
     const c = enCours(); if (!c) { E().encours = null; J.save(); return accueil(); }
-    J.setRun(Object.assign(J.deepCopy(c), { idx: -1, entr: true, t0: Date.now() - (c.elapsed || 0), tick: Date.now() })); J.SFX.ok(); J.reprendreEcran();
+    J.setRun(Object.assign(J.deepCopy(c), { idx: -1, entr: true, t0: Date.now() - (c.elapsed || 0), tick: Date.now() })); J.reprendreEcran();
   }
 
   /* ---------- fiche de cours : objectif, petite situation, règles, exemple ---------- */
   function htmlFiche(n) {
     const ar = n.mat.rtl, f = n.fiche, r = t => rich(iso(t, ar)), L = ar ? ['في هذا الدّرس، ', 'أتذكّر', 'مثال'] : ['Dans cette leçon, ', 'Je retiens', 'Exemple'];
-    return `<article class="card fiche k-${n.mat.kind}" dir="${ar ? 'rtl' : 'ltr'}">${J.CPT.etiquette({ notion: n.id })}<header class="ex-head"><span class="kicon">📖</span><h2>${rich(n.titre)}</h2></header>
+    return `<article class="card fiche k-${n.mat.kind}" ${J.sens(ar ? 'rtl' : 'ltr')}>${J.CPT.etiquette({ notion: n.id })}<header class="ex-head"><span class="kicon">📖</span><h2>${rich(n.titre)}</h2></header>
       <p class="f-but">${L[0]}${r(f.but)}</p><p class="f-sit">${r(f.sit)}</p>
       <h3>${L[1]}</h3><ul>${f.regles.map(x => `<li>${r(x)}</li>`).join('')}</ul><p class="f-ex"><b>${L[2]} :</b> ${r(f.ex)}</p>${f.lecon ? J.boutonLecon({ lecon: f.lecon, rtl: ar }) : ''}</article>`;
   }
@@ -161,7 +161,7 @@ window.MODULE_ENTRAINEMENT = function (J) {
     const el = J.screen(`${J.missionBar()}<p class="center f-intro">${commencee(s) ? '🔁 On relit le cours ensemble avant de réessayer.' : '✨ Nouvelle notion ! Lis bien cette fiche avant de jouer.'}</p>${htmlFiche(n)}
       <div class="actions"><button class="btn primary big" data-compris="1">J'ai lu, je m'entraîne ➜</button></div>`, 'fiche-screen');
     J.startClock(); J.brancherLecons(el);
-    el.querySelector('[data-compris]').onclick = () => { run.fiches[idx] = 2; J.SFX.tap(); J.showExercise(); };
+    el.querySelector('[data-compris]').onclick = () => { run.fiches[idx] = 2; J.showExercise(); };
     return true;
   }
 
@@ -193,6 +193,8 @@ window.MODULE_ENTRAINEMENT = function (J) {
       ok += ok1; tot += a.length;
       const r = ajuster(s, ex.niv, ok1, ok2, a.length, d); lignes.push({ n: parId(ex.notion), s, r, ok1, tot: a.length });
     });
+    // Réponses de calcul à reprendre : [date, notion, erreur reconnue ou '', question, réponse donnée, attendue].
+    if (J.ERR) { run.m.exercices.forEach((ex, k) => run.first[k].forEach(x => { if (x.calcul) e.err.push([d, ex.notion, x.err ? x.err.id : '', x.err ? x.q : '', x.given, x.exp]); })); if (e.err.length > 200) e.err = e.err.slice(-200); }
     const rep = run.first.reduce((t, a, k) => t + a.filter((x, j) => !x.ok && run.final[k][j].ok).length, 0);
     J.compterTemps(); const jl = J.journalLigne('E'); jl.fini = true;
     e.seances.push({ d, ms: Date.now() - run.t0, ok, tot, rep, ids: run.m.exercices.map(x => x.notion) }); if (e.seances.length > 200) e.seances.shift();
@@ -210,7 +212,9 @@ window.MODULE_ENTRAINEMENT = function (J) {
 
   /* ---------- écran « Mon entraînement » ---------- */
   const etoiles = s => { const k = !commencee(s) ? 0 : s.acq ? 3 : s.niv - 1; return `<span class="e-etoiles" aria-label="${k} sur 3">${'★'.repeat(k)}<i>${'★'.repeat(3 - k)}</i></span>`; };
-  const onglets = actif => `<nav class="onglets" aria-label="Partie du jeu"><button type="button" class="${actif === 'map' ? 'on' : ''}" data-ong="map">🗺️ Mes missions<small>je consolide ce que j'ai appris</small></button><button type="button" class="${actif === 'entr' ? 'on' : ''}" data-ong="entr">🏋️ Mon entraînement<small>chaque jour, ${esc(triCourant().trimestre)}</small></button></nav>`;
+  // « 1er, 2e et 3e trimestre »
+  const nomsTrimestres = () => { const L = TRIS.map(t => t.trimestre), court = L.slice(0, -1).map(x => x.replace(/ trimestre$/, '')); return court.length ? `${court.join(', ')} et ${L[L.length - 1]}` : L[0]; };
+  const onglets = actif => `<nav class="onglets" aria-label="Partie du jeu"><button type="button" class="${actif === 'map' ? 'on' : ''}" data-ong="map">🗺️ Mes missions<small>je consolide ce que j'ai appris</small></button><button type="button" class="${actif === 'entr' ? 'on' : ''}" data-ong="entr">🏋️ Mon entraînement<small>${esc(nomsTrimestres())}</small></button></nav>`;
   function brancherOnglets(el) { el.querySelectorAll('[data-ong]').forEach(b => { b.onclick = ev => { ev.stopPropagation(); if (b.dataset.ong === 'map') J.showMap(); else accueil(); }; }); }
   const sousOnglets = () => (TRIS.length < 2 ? '' : `<nav class="tris" aria-label="Trimestre">${TRIS.map(t => `<button type="button" class="${t === triVu() ? 'on' : ''}" data-tri="${t.id}">${esc(t.trimestre)}${t === triCourant() ? '<small>en ce moment</small>' : ''}</button>`).join('')}</nav>`);
   function accueil() {
@@ -218,11 +222,11 @@ window.MODULE_ENTRAINEMENT = function (J) {
     J.setRun(null);
     const e = E(), c = enCours(), fait = faitesAujourdhui(), tri = triVu(), ND = NOTIONS.filter(n => n.tri === tri), acq = ND.filter(n => (e.n[n.id] || {}).acq).length, jours = new Set(e.seances.map(s => s.d)).size;
     const el = J.screen(`${onglets('entr')}
-      <div class="map-head"><h1>Mon entraînement du ${esc(tri.trimestre)}</h1><p>${e.seances.length ? `📅 <b>${plural(jours, 'jour')}</b> d'entraînement · 🏆 <b>${acq}</b> notion${acq > 1 ? 's' : ''} maîtrisée${acq > 1 ? 's' : ''} sur ${ND.length}` : 'Une petite séance par jour, environ 10 minutes, pour travailler les leçons du trimestre et devenir expert.'}</p></div>
+      <div class="map-head"><h1>Mon entraînement du ${esc(tri.trimestre)}</h1><p>${e.seances.length ? `📅 <b>${plural(jours, 'jour')}</b> d'entraînement · 🏆 <b>${acq}</b> notion${acq > 1 ? 's' : ''} maîtrisée${acq > 1 ? 's' : ''} sur ${ND.length}` : `Une petite séance par jour, environ 10 minutes, pour travailler les leçons du trimestre et devenir expert${J.TH.e}.`}</p></div>
       ${sousOnglets()}<div class="actions">${c ? `<button class="btn primary big" data-rep="1">▶ Reprendre ma séance</button>` : fait ? `<span class="e-fait">✅ Séance du jour faite. À demain !</span><button class="btn ghost" data-jour="1">Encore une séance</button>` : '<button class="btn primary big" data-jour="1">▶ Ma séance du jour</button>'}</div>${tri === triCourant() ? '' : `<p class="center muted">${tri.id < triCourant().id ? '🔁 Ici, tu revois un trimestre déjà passé.' : '🚀 Ici, tu prends de l\'avance.'}</p>`}
-      ${tri.MATIERES.map(m => `<section class="card e-mat k-${m.kind}"><h3>${J.KIND[m.kind]} ${esc(m.nom)}</h3><div class="e-notions">${m.notions.map(n => { const s = e.n[n.id], non = e.pri[n.id] === 'non'; return `<button type="button" class="e-notion${commencee(s) ? '' : ' neuve'}${s && s.acq ? ' acq' : ''}" data-n="${n.id}"${non ? ' disabled' : ''}><bdi dir="${m.rtl ? 'rtl' : 'ltr'}">${rich(n.titre)}</bdi>${non ? '<small>🔒 plus tard</small>' : etoiles(s)}</button>`; }).join('')}</div></section>`).join('')}`, 'entr-screen');
+      ${tri.MATIERES.map(m => `<section class="card e-mat k-${m.kind}"><h3>${J.KIND[m.kind]} ${esc(m.nom)}</h3><div class="e-notions">${m.notions.map(n => { const s = e.n[n.id], non = e.pri[n.id] === 'non'; return `<button type="button" class="e-notion${commencee(s) ? '' : ' neuve'}${s && s.acq ? ' acq' : ''}" data-n="${n.id}"${non ? ' disabled' : ''}><bdi ${J.sens(m.rtl ? 'rtl' : 'ltr')}>${rich(n.titre)}</bdi>${non ? '<small>🔒 plus tard</small>' : etoiles(s)}</button>`; }).join('')}</div></section>`).join('')}`, 'entr-screen');
     brancherOnglets(el);
-    el.querySelectorAll('[data-tri]').forEach(x => { x.onclick = () => { vue = triId(x.dataset.tri); J.SFX.tap(); accueil(); }; });
+    el.querySelectorAll('[data-tri]').forEach(x => { x.onclick = () => { vue = triId(x.dataset.tri); accueil(); }; });
     const b = el.querySelector('[data-jour]'); if (b) b.onclick = seanceDuJour;
     const r = el.querySelector('[data-rep]'); if (r) r.onclick = reprendre;
     el.querySelectorAll('[data-n]').forEach(x => { x.onclick = () => voirNotion(x.dataset.n); });
@@ -264,6 +268,7 @@ window.MODULE_ENTRAINEMENT = function (J) {
   }
   // Résultats de l'entraînement pour l'évaluation par compétence : une ligne par notion et par séance.
   const series = () => { const e = E(), K = window.AGENT_COMPETENCES || {}; return NOTIONS.filter(n => K[n.id] && commencee(e.n[n.id])).flatMap(n => { const s = e.n[n.id]; return s.h.map(h => ({ comp: K[n.id][0], nom: K[n.id][1], d: h[0], n: h[4], ok1: h[2], ok2: h[3], suivi: s.acq ? '🏆 maîtrisée' : `niveau ${s.niv} sur 3` })); }); };
+  const erreurs = () => E().err.map(([d, , id, q, given, exp]) => ({ d, id, q, given, exp }));
   function brancherParent(el) {
     const t = el.querySelector('[data-tri-parent]'); if (t) t.onchange = () => { const e = E(); if (t.value) e.tri = t.value; else delete e.tri; vue = null; J.save(); };
     el.querySelectorAll('[data-pri]').forEach(x => { x.onchange = () => { const e = E(); if (x.value) e.pri[x.dataset.pri] = x.value; else delete e.pri[x.dataset.pri]; J.save(); }; }); }
@@ -285,6 +290,17 @@ window.MODULE_ENTRAINEMENT = function (J) {
     if (quoi === 'fiche') return voirNotion(p.get('n') || 'm-sens');
     if (quoi === 'ex') { const n = parId(p.get('n')); J.setRun({ idx: -1, entr: true, fiches: {}, m: { id: 'E', entr: true, lieu: '🏋️', titre: 'Démo', exercices: [fabriquer(n, +p.get('niv') || 1, hasard(+p.get('g') || 3), {})] }, ex: 0, answers: [], phase: 'play', t0: Date.now(), warned: true, hunt: [], hp: 0, lu: { 0: { s: 'ok' } }, comp: { 0: { ok: true } } }); return J.showExercise(); }
     if (quoi === 'fin') { lancer(composer(today(), triVu()), 'Démo'); const run = J.run(); run.answers = run.m.exercices.map((ex, k) => (k % 2 ? J.demoAnswers(ex) : T[ex.type].correct(ex))); run.first = J.gradeAll(run.answers); run.final = J.gradeAll(run.m.exercices.map(ex => T[ex.type].correct(ex))); return fin(); }
+    // Erreurs d'enfant plausibles (erreurs.js) : la correction, puis ce que voit le parent.
+    if (quoi === 'erreurs' || (quoi === 'parent' && J.ERR && p.has('jours'))) {
+      const L = ['m1-nombres', 'm1-addition', 'm1-soustraction', 'm-sens', 'm-tables', 'm-poser', 'm1-complement'].map(parId).filter(Boolean), ex = L.map((n, k) => fabriquer(n, [3, 2, 2, 1, 2, 3, 2][k], r, {}));
+      const rate = ex.map((x, k) => { const a = J.deepCopy(T[x.type].correct(x)); x.items.forEach((it, i) => { if (i > 1 || (k + i) % 4 === 3) return;
+        const poss = x.type === 'choice' ? it.opts : Array.from({ length: 9999 }, (_, g) => String(g)), par = {}; poss.forEach(g => { const c = J.ERR.reconnaitre(x, it, g); if (c && !['calcul', 'add-trop', 'sub-trop', 'nb-ordre'].includes(c.id)) (par[c.id] = par[c.id] || []).push(g); });
+        const id = r.un(Object.keys(par)); if (id) { const g = r.un(par[id]); if (x.type === 'vertical') a[i].r = g; else a[i] = g; } }); return a; });
+      J.setRun({ idx: -1, entr: true, fiches: {}, m: { id: 'E', entr: true, lieu: '🏋️', titre: 'Démo', exercices: ex }, ex: 0, answers: rate, phase: 'play', t0: Date.now(), warned: true, hunt: [], hp: 0, lu: {}, comp: {} });
+      const run = J.run(); run.first = run.final = J.gradeAll(rate);
+      if (quoi === 'erreurs') return J.reprendreEcran(Object.assign(run, { ecran: 'correction' }));
+      ex.forEach((x, k) => run.first[k].forEach(y => { if (y.calcul) E().err.push([today(), x.notion, y.err ? y.err.id : '', y.err ? y.q : '', y.given, y.exp]); })); J.setRun(null);
+    }
     if (quoi === 'parent') { J.ouvrirParent(); document.querySelectorAll('.e-det').forEach((x, i) => { x.open = i < 2; }); return; }
     if (quoi === 'seance') return lancer(composer(today(), triVu()), 'Démo');
     return accueil();
@@ -301,6 +317,7 @@ window.MODULE_ENTRAINEMENT = function (J) {
           const ou = `${n.tri.id} ${n.id} niveau ${niv} tirage ${g}`;
           try {
             const ex = J.deepCopy(fabriquer(n, niv, hasard(g * 97), vus)); nEx++; textes.add(JSON.stringify(ex.items));
+            if (J.ERR) ex.items.forEach(it => check(J.ERR.itemValide(it), `${ou} : erreur annoncée invalide ${JSON.stringify(it.err)}`));
             check(!!ex.consigne && ex.items.length >= 2, `${ou} : consigne ou questions manquantes`);
             if (ex.type === 'choice') ex.items.forEach(it => check(it.opts.includes(it.a) && it.opts.length >= 2 && new Set(it.opts).size === it.opts.length, `${ou} : choix mal formés « ${it.q} » ${JSON.stringify(it.opts)} → ${it.a}`));
             if (ex.type === 'number') ex.items.forEach(it => check(Number.isInteger(it.a) && it.a >= 0 && it.a <= 9999, `${ou} : résultat ${it.a}`));
@@ -379,5 +396,5 @@ window.MODULE_ENTRAINEMENT = function (J) {
     return `INFO   entraînement : ${TRIS.length} trimestre(s), ${NOTIONS.length} notions, ${nEx} exercices tirés et vérifiés, 3 élèves simulés par trimestre`;
   }
 
-  return { accueil, onglets, brancherOnglets, porteFiche, sauver, fin, series, parent, brancherParent, demo, autotest };
+  return { accueil, onglets, brancherOnglets, porteFiche, sauver, fin, series, parent, brancherParent, erreurs, demo, autotest };
 };
