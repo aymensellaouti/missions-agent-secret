@@ -11,6 +11,7 @@ lecons/soustraction/ch01/audio/ar/echange.mp3
 lecons/soustraction/ch01/audio/ar/final1.mp3
 lecons/soustraction/ch01/audio/ar/finish.mp3
 lecons/soustraction/ch01/audio/ar/intro.mp3
+lecons/soustraction/ch01/audio/ar/levres.js
 lecons/soustraction/ch01/audio/ar/q1.mp3
 lecons/soustraction/ch01/audio/ar/q2.mp3
 lecons/soustraction/ch01/audio/ar/timings.js
@@ -18,14 +19,18 @@ lecons/soustraction/ch01/audio/ar/wrap.mp3
 lecons/soustraction/ch01/audio/ar/zeros.mp3
 lecons/soustraction/ch01/index.html
 lecons/soustraction/lib/book.css
+lecons/soustraction/lib/compagnon.js
 lecons/soustraction/lib/engine.css
 lecons/soustraction/lib/engine.js
 lecons/soustraction/lib/volume.css
 lecons/soustraction/lib/volume.js
 manifest.webmanifest
 missions.js
+personnage-3d.js
 polices/noto-naskh-arabic-400.woff2
 polices/noto-naskh-arabic-700.woff2
+sons/bravo.mp3
+sons/trophee.mp3
 style.css
 theme.css
 trimestre-aides.js

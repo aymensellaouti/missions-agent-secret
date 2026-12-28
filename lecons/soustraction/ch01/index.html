@@ -15,6 +15,8 @@ if (location.protocol === 'file:') window.AudioContext = undefined;
 </script>
 <script src="../lib/engine.js"></script>
 <script src="audio/ar/timings.js"></script>
+<script src="audio/ar/levres.js"></script>
+<script src="../lib/compagnon.js"></script>
 <script>
 'use strict';
 const CHAPTER = { number: 1, title: 'أطرح بالزّيادة', minutes: 6, language: 'ar' };
@@ -98,8 +100,8 @@ const posee = (a, b) => (body, api) => {
       if (r < 0) { juste(); api.grade(true, 'أتثبّت بالجمع: ' + bravo + '.'); return; }
       res[r].classList.add('faux'); choisir(res[r]);
       const d = +v[r], bas = B[r] + RET[r];
-      api.grade(false, RET[r] && d === (R[r] + 1) % 10 ? `في ${DANS[r]}، نسيت الحَمْل. أضيفه إلى رقم الأسفل قبل أن أطرح.`
-        : RET[r + 1] && (d === bas - A[r] || d === B[r] - A[r]) ? `في ${DANS[r]}، لا أستطيع أن أطرح ${bas} من ${A[r]}. أضيف عشرة إلى رقم الأعلى: ${A[r] + 10}.`
+      api.grade(false, RET[r] && d === (R[r] + 1) % 10 ? `في ${DANS[r]}، نسيت الحَمْل. أضيفه إلى الرّقم الأسفل قبل أن أطرح.`
+        : RET[r + 1] && (d === bas - A[r] || d === B[r] - A[r]) ? `في ${DANS[r]}، لا أستطيع أن أطرح ${bas} من ${A[r]}. أضيف عشرة إلى الرّقم الأعلى: ${A[r] + 10}.`
         : `راجع ${DANS[r]}: كم يبقى إذا طرحت ${bas} من ${A[r] + 10 * RET[r + 1]}؟`);
     },
     reveal() { juste(); return ['أتثبّت بالجمع: ' + bravo + '.']; },
@@ -240,7 +242,7 @@ const BEATS = [
   }],
   ['wrap', 'أتذكّر', m => {
     const p = panel(0);
-    [['أبدأ من الآحاد.', 'w1', 0], ['لا أستطيع أن أطرح؟ أضيف عشرة إلى رقم الأعلى.', 'w2', 1], ['أكتب الحَمْل تحت رقم الأسفل في المنزلة الموالية، ثمّ أضيفه إليه.', 'w3', 2], ['أتثبّت بالجمع.', 'w4', 3]].forEach(([s, k, i]) => {
+    [['أبدأ من الآحاد.', 'w1', 0], ['لا أستطيع أن أطرح؟ أضيف عشرة إلى الرّقم الأعلى.', 'w2', 1], ['أكتب الحَمْل تحت الرّقم الأسفل في المنزلة الموالية، ثمّ أضيفه إليه.', 'w3', 2], ['أتثبّت بالجمع.', 'w4', 3]].forEach(([s, k, i]) => {
       const g = G(p, { x: 16, y: 190 + i * 145, o: 0 });
       mk('circle', { cx: 1420, cy: 0, r: 36, fill: RANG[i] }, g);
       chiffre(g, String(i + 1), 1420, 14, 40, '#fff');
@@ -266,6 +268,21 @@ const BEATS = [
     else retour?.remove();
   } }],
 ].map(([id, title, run, extra]) => ({ id, title, run, lead: false, ...extra }));
+// Le personnage 3D : sa place dans chaque scène, là où rien ne s'affiche (voir lib/compagnon.js).
+Compagnon({
+  accueil: [[0, { x: 800, bas: 885, h: 540, geste: 'salut' }], ['o1', { x: 185, bas: 352, h: 310, attitude: 'montre' }], ['o3', { attitude: null, geste: 'joie' }]],
+  contexte: [[0, { x: 215, bas: 890, h: 430, attitude: 'montre' }], ['pris', { attitude: null }], ['reste', { attitude: 'pense' }]],
+  intro: [[0, { x: 1385, bas: 885, h: 540, miroir: true, attitude: 'montre' }], ['bloc', { attitude: 'pense' }], ['calme', { attitude: null, geste: 'joie' }], ['titre', { attitude: 'montre' }]],
+  ecart: [[0, { x: 205, bas: 885, h: 500, attitude: 'montre' }], ['plus', { attitude: null }], ['regle', { attitude: 'montre' }]],
+  q1: [[0, { x: 810, bas: 675, h: 340 }]],
+  echange: [[0, { x: 330, bas: 890, h: 365, attitude: 'montre' }], ['douze', { attitude: null }], ['bas', { attitude: 'montre' }], ['pareil', { attitude: null, geste: 'oui' }]],
+  calcul: [[0, { x: 145, bas: 885, h: 400, attitude: 'montre' }], ['d', { attitude: null }], ['preuve', { attitude: 'montre' }], ['ok', { attitude: null, geste: 'pouce' }], ['livres', { geste: 'applaudir' }]],
+  q2: [[0, { x: 200, bas: 775, h: 480 }]],
+  zeros: [[0, { x: 1200, bas: 890, h: 420, miroir: true, attitude: 'montre' }], ['huit', { attitude: 'pense' }], ['c12', { attitude: 'montre' }], ['m', { attitude: null }], ['res', { geste: 'joie' }]],
+  wrap: [[0, { x: 330, bas: 890, h: 345, attitude: 'montre' }], ['w4', { attitude: null, geste: 'pouce' }]],
+  final1: [[0, { x: 200, bas: 775, h: 480 }]],
+  finish: [[0, { x: 225, bas: 885, h: 640, geste: 'fete' }]],
+});
 boot();
 </script>
 </body>

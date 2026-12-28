@@ -22,15 +22,15 @@
       ["et le ballon tombe dans la fontaine ! Skander retire ses", 67],
       ["chaussures et entre dans l'eau froide. Il attrape le ballon et", 79],
       ["le lève comme une coupe. Tout le monde rit. Baya sort", 90],
-      ["une serviette de son sac. « Heureusement que j'ai tout prévu", 101],
-      ["! » dit-elle en souriant.", 104]] },
+      ["une serviette de son sac. « Heureusement que j'ai tout", 100],
+      ["prévu ! » dit-elle en souriant.", 104]] },
     B: { titre: 'La fusée de Yassine', lignes: [
       ["Yassine adore les étoiles. Un dimanche, il construit une fusée en", 11],
       ["carton avec son ami Skander. Ils peignent le corps en blanc", 22],
       ["et les ailes en rouge. Ils dessinent aussi un hublot rond", 33],
       ["pour regarder dehors. Quand la fusée est prête, Yassine la pose", 44],
-      ["sur la terrasse. « Attention, dit-il, départ dans dix secondes !", 53],
-      ["» Les deux garçons comptent ensemble : dix, neuf, huit… Au", 62],
+      ["sur la terrasse. « Attention, dit-il, départ dans dix secondes ! »", 53],
+      ["Les deux garçons comptent ensemble : dix, neuf, huit… Au", 62],
       ["mot zéro, ils lèvent la fusée très haut et courent autour", 73],
       ["de la maison en faisant un grand bruit de moteur. La", 84],
       ["petite sœur de Yassine applaudit. Elle veut être la première astronaute", 95],
@@ -45,8 +45,8 @@
       ["Sandra et son amie Baya écrivent une affiche : « Chaton", 65],
       ["gris trouvé. Il s'appelle Pistache. Appelez-nous ! » Elles collent l'affiche", 76],
       ["à l'entrée de l'immeuble. Le soir même, un vieux monsieur sonne", 89],
-      ["à la porte. Il sourit en voyant le chaton endormi. «", 99],
-      ["Merci, les filles ! Pistache s'était échappé ce matin. » Pour", 109],
+      ["à la porte. Il sourit en voyant le chaton endormi.", 99],
+      ["« Merci, les filles ! Pistache s'était échappé ce matin. » Pour", 109],
       ["les remercier, il leur offre une boîte de chocolats.", 118]] },
     D: { titre: "La finale d'Aziz", lignes: [
       ["Aujourd'hui, l'équipe d'Aziz joue la finale du tournoi de l'école. Aziz", 15],
@@ -54,8 +54,8 @@
       ["peur, alors Youssef lui donne un conseil : « Regarde toujours", 35],
       ["le ballon, jamais les joueurs. » Le match commence. Les adversaires", 45],
       ["attaquent sans arrêt. Le grand numéro neuf tire une première fois,", 56],
-      ["puis une deuxième fois. Aziz plonge et arrête les deux tirs", 67],
-      ["! À la dernière minute, Skander récupère le ballon au milieu", 77],
+      ["puis une deuxième fois. Aziz plonge et arrête les deux tirs !", 67],
+      ["À la dernière minute, Skander récupère le ballon au milieu", 77],
       ["du terrain. Il court, dribble un défenseur et passe le ballon", 88],
       ["à Yassine. Yassine frappe fort… et marque ! Les supporters crient", 98],
       ["de joie. Aziz soulève la coupe avec ses amis. Ce soir,", 109],
@@ -97,7 +97,7 @@
   // Soustraction par compensation (méthode de la classe) : retenue écrite en bas.
   const AIDE_SOUSTRACTION = "💡 عندما لا أستطيع أن أطرح، أضيف عشرة إلى الرّقم الأعلى، وأكتب الزّيادة 1 تحت الرّقم الأسفل في المنزلة الموالية، ثمّ أضيفها إليه قبل أن أطرح.";
   const AIDE_LONGUEURS = "💡 {1} م = {10} دسم = {100} صم · {1} دسم = {10} صم · لأجد النّصف أقسم على 2، ولأجد الرّبع أقسم على 4";
-  const AIDE_ACCORDS = "Une, la → le mot qui suit prend souvent un **-e**. Des, les, deux, quatre → les mots qui suivent prennent un **-s**.";
+  const AIDE_ACCORDS = "Une, la → le mot qui suit prend souvent un **-e**. Des, les, deux, quatre → les mots qui suivent prennent souvent un **-s**.";
   const AIDE_MAPA = "Je relis avec **MAPA** : Majuscule · Accords · Point · Avant de rendre, je relis mot par mot.";
 
   const HISTOIRE_TORTUE = "Ce matin, Youssef se promène avec son père. Ils voient une petite tortue au milieu du chemin. Une voiture arrive : le père lui fait signe de s'arrêter. Youssef prend doucement la tortue et la pose dans l'herbe, près du ruisseau. Sa sœur Sandra se moque de lui : « Tu as peur pour une tortue ? Elle est si lente ! » Youssef ne répond pas. Le soir, Sandra cherche partout son bracelet perdu. Youssef l'aide pendant une heure. Ils le retrouvent enfin… près du ruisseau, à côté de la tortue qui dort sur une pierre. Sandra sourit : « Finalement, ta tortue nous a montré le chemin ! »";
@@ -135,7 +135,7 @@
                    { a: 5302, b: 1468, op: '-', r: 3834 }, { a: 7040, b: 2395, op: '-', r: 4645 } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: 'مسألة : كم بقي؟ كم أصبح؟',
           consigne: 'مع إسكندر {4500} مي. اشترى كرةً بـ{2750} مي. كم بقي له؟ ثمّ أعطاه أبوه {1500} مي. كم أصبح معه؟',
-          question: { q: QUOI, opts: ['ثمن الكرة', 'ما بقي لإسكندر بعد الشّراء، ثمّ ما أصبح معه', 'المال الذي أعطاه له أبوه'], a: 'ما بقي لإسكندر بعد الشّراء، ثمّ ما أصبح معه' },
+          question: { q: QUOI, opts: ['ثمن الكرة', 'ما بقي لإسكندر بعد الشّراء، ثمّ ما أصبح معه', 'المال الذي أعطاه إيّاه أبوه'], a: 'ما بقي لإسكندر بعد الشّراء، ثمّ ما أصبح معه' },
           items: [ { q: 'كم بقي له؟', a: 1750, suffix: 'مي' }, { q: 'كم أصبح معه؟', a: 3250, suffix: 'مي' } ],
           solution: 'بقي لإسكندر {4500} − {2750} = {1750} مي، ثمّ أصبح معه {1750} + {1500} = {3250} مي.' },
         { type: 'reading', kind: 'flu', texte: 'A', titre: 'Lecture chrono (1 minute)' },
@@ -185,8 +185,8 @@
                    { q: 'une oran…ade', opts: ['g', 'gu', 'ge'], a: 'ge', car: 'J\'entends [j] devant **a** : il faut **ge**, orangeade.' } ] },
         { type: 'text', kind: 'defi', titre: 'Défi consigne',
           consigne: '**Écris ton prénom en lettres capitales en commençant par la dernière lettre**, puis donne la troisième lettre que tu as écrite.',
-          items: [ { q: 'Mon prénom à l\'envers :', a: ['REDNAKS'], mode: 'exact' },
-                   { q: 'La troisième lettre écrite :', a: ['D'], mode: 'nocase', court: true } ] }
+          items: [ { q: 'Mon prénom à l\'envers :', a: ['REDNAKS'], prenom: 'envers', mode: 'exact' },
+                   { q: 'La troisième lettre écrite :', a: ['D'], prenom: 3, mode: 'nocase', court: true } ] }
       ]
     },
     /* ===================== MISSION 3 ===================== */
