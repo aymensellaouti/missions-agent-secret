@@ -41,7 +41,7 @@
       ["penche et découvre un chaton gris, tout mouillé et tremblant. Il", 24],
       ["porte un collier bleu avec un nom : Pistache. Sandra le", 34],
       ["prend dans ses bras et monte chez elle. Sa maman lui", 45],
-      ["donne une vieille serviette et un bol de lait tiède. Ensuite,", 56],
+      ["donne une vieille serviette et un bol d'eau fraîche. Ensuite,", 56],
       ["Sandra et son amie Baya écrivent une affiche : « Chaton", 65],
       ["gris trouvé. Il s'appelle Pistache. Appelez-nous ! » Elles collent l'affiche", 76],
       ["à l'entrée de l'immeuble. Le soir même, un vieux monsieur sonne", 89],
@@ -95,12 +95,12 @@
   ];
 
   // Soustraction par compensation (méthode de la classe) : retenue écrite en bas.
-  const AIDE_SOUSTRACTION = "💡 عندما لا أستطيع أن أطرح، أضيف عشرة إلى رقم الأعلى، وأكتب الحَمل 1 تحت رقم الأسفل في المنزلة الموالية، ثمّ أضيفه إليه قبل أن أطرح.";
-  const AIDE_LONGUEURS = "💡 {1} م = {10} دسم = {100} صم · {1} دسم = {10} صم · نصف المتر = {50} صم · ربع المتر = {25} صم · نصف الدّسم = {5} صم";
+  const AIDE_SOUSTRACTION = "💡 عندما لا أستطيع أن أطرح، أضيف عشرة إلى الرّقم الأعلى، وأكتب الزّيادة 1 تحت الرّقم الأسفل في المنزلة الموالية، ثمّ أضيفها إليه قبل أن أطرح.";
+  const AIDE_LONGUEURS = "💡 {1} م = {10} دسم = {100} صم · {1} دسم = {10} صم · لأجد النّصف أقسم على 2، ولأجد الرّبع أقسم على 4";
   const AIDE_ACCORDS = "Une, la → le mot qui suit prend souvent un **-e**. Des, les, deux, quatre → les mots qui suivent prennent un **-s**.";
   const AIDE_MAPA = "Je relis avec **MAPA** : Majuscule · Accords · Point · Avant de rendre, je relis mot par mot.";
 
-  const HISTOIRE_TORTUE = "Ce matin, Youssef trouve une petite tortue au milieu du chemin. Une voiture arrive vite. Youssef prend doucement la tortue et la pose dans l'herbe, près du ruisseau. Sa sœur Sandra se moque de lui : « Tu as peur pour une tortue ? Elle est si lente ! » Youssef ne répond pas. Le soir, Sandra cherche partout son bracelet perdu. Youssef l'aide pendant une heure. Ils le retrouvent enfin… près du ruisseau, à côté de la tortue qui dort sur une pierre. Sandra sourit : « Finalement, ta tortue nous a montré le chemin ! »";
+  const HISTOIRE_TORTUE = "Ce matin, Youssef se promène avec son père. Ils voient une petite tortue au milieu du chemin. Une voiture arrive : le père lui fait signe de s'arrêter. Youssef prend doucement la tortue et la pose dans l'herbe, près du ruisseau. Sa sœur Sandra se moque de lui : « Tu as peur pour une tortue ? Elle est si lente ! » Youssef ne répond pas. Le soir, Sandra cherche partout son bracelet perdu. Youssef l'aide pendant une heure. Ils le retrouvent enfin… près du ruisseau, à côté de la tortue qui dort sur une pierre. Sandra sourit : « Finalement, ta tortue nous a montré le chemin ! »";
 
   // Mini-question « Qu'est-ce qu'on te demande ? » posée après la lecture d'un problème.
   // Les deux mauvais choix sont des données déjà fournies par l'énoncé : l'enfant doit
@@ -117,7 +117,7 @@
     'les bandes noires et blanches du zèbre',
     'les ongles pointus du lion',
     'les longs poils autour de la tête du lion',
-    'les petites marques sur la peau de la girafe',
+    'les marques brunes sur la peau de la girafe',
     'les poils qui couvrent le corps d\'un animal'
   ];
 
@@ -154,7 +154,7 @@
         { type: 'choice', kind: 'defi', titre: 'Défi consigne (2/2)',
           consigne: '**Parmi les animaux**, barre celui qui s\'écrit avec deux « l ».',
           items: [ { q: 'J\'ai barré : …', opts: ['girafe', 'ballon', 'gazelle', 'crocodile', 'buffle'], a: 'gazelle',
-                     note: 'Piège : « ballon » a deux l mais n\'est pas un animal.', car: 'Deux conditions à la fois : c\'est un animal, **et** son nom s\'écrit avec deux « l ». Un ballon n\'est pas un animal.' } ] }
+                     note: 'Piège : « ballon » a deux l mais n\'est pas un animal.', car: 'Deux conditions à la fois : c\'est un animal, **et** son nom s\'écrit avec deux « l ». La girafe et le ballon ne remplissent qu\'une seule condition.' } ] }
       ]
     },
     /* ===================== MISSION 2 ===================== */
@@ -164,22 +164,22 @@
       briefing: "La grande course des escargots commence ! Aide-moi à mesurer qui est allé le plus loin. Attention aux mètres, décimètres et centimètres.",
       exercices: [
         { type: 'number', kind: 'maths', rtl: true, titre: 'قيس الأطوال : أحوّل',
-          consigne: 'أحوّل إلى الصّنتيمتر.', aide: AIDE_LONGUEURS,
+          consigne: 'أحوّل إلى الصّنتمتر.', aide: AIDE_LONGUEURS,
           items: [ { q: 'نصف متر =', a: 50, suffix: 'صم' }, { q: 'ربع متر =', a: 25, suffix: 'صم' },
                    { q: 'نصف دسم =', a: 5, suffix: 'صم' }, { q: '{3} دسم =', a: 30, suffix: 'صم' },
                    { q: '{2} م =', a: 200, suffix: 'صم' }, { q: '{1} م و{4} دسم =', a: 140, suffix: 'صم' },
-                   { q: 'نصف متر و{10} صم =', a: 60, suffix: 'صم', note: 'Piège fréquent : « نصف متر » vaut 50 صم, pas 100 (erreur typique : 150).' },
+                   { q: 'نصف متر و{10} صم =', a: 60, suffix: 'صم', note: 'Piège fréquent : « نصف متر » vaut 50 صم, pas 100 (erreur typique : 110).' },
                    { q: '{50} صم ونصف دسم =', a: 55, suffix: 'صم', note: 'Piège fréquent : « نصف دسم » vaut 5 صم (erreur typique : 550).' } ] },
         { type: 'order', kind: 'maths', rtl: true, titre: 'سباق الحلزونات 🐌',
-          consigne: 'قطع حلزون إسكندر نصف متر، وقطع حلزون ياسين {45} صم، وقطع حلزون بيّة {4} دسم و{8} صم. أرتّب الحلزونات من الأسرع إلى الأبطأ (ألمس بالتّرتيب).',
+          consigne: 'في المدّة نفسها، قطع حلزون إسكندر نصف متر، وقطع حلزون ياسين {45} صم، وقطع حلزون بيّة {4} دسم و{8} صم. أرتّب الحلزونات من الأسرع إلى الأبطأ (ألمس بالتّرتيب).',
           items: ['حلزون إسكندر', 'حلزون ياسين', 'حلزون بيّة'],
           a: ['حلزون إسكندر', 'حلزون بيّة', 'حلزون ياسين'],
           solution: 'إسكندر ({50} صم) ثمّ بيّة ({48} صم) ثمّ ياسين ({45} صم).' },
         { type: 'reading', kind: 'flu', texte: 'A', relire: true, titre: 'Lecture chrono : relis le texte A et bats ton record !' },
         { type: 'choice', kind: 'fr', titre: 'Le guépard ou le gépard ?', consigne: 'Complète avec **g**, **gu** ou **ge**.',
-          aide: 'Devant **e, i, y**, le **g** chante [j] : girafe. Pour entendre [g] devant e ou i, j\'écris **gu** : guépard. Pour entendre [j] devant a ou o, j\'écris **ge** : pigeon.',
+          aide: 'Devant **e, i, y**, le **g** chante [j] : genou. Pour entendre [g] devant e ou i, j\'écris **gu** : guirlande. Pour entendre [j] devant a ou o, j\'écris **ge** : plongeon.',
           items: [ { q: 'une …irafe', opts: ['g', 'gu', 'ge'], a: 'g', car: 'J\'entends [j] devant **i** : le **g** suffit, girafe.' }, { q: 'un …épard', opts: ['g', 'gu', 'ge'], a: 'gu', car: 'J\'entends [g] devant **é** : il faut **gu**, guépard.' },
-                   { q: 'une …azelle', opts: ['g', 'gu', 'ge'], a: 'g', car: 'J\'entends [g] devant **a** : le **g** suffit, gazelle.' }, { q: 'un pin…ouin', opts: ['g', 'gu', 'ge'], a: 'gu', car: 'Je dis le mot lentement : pin-gou-in. Il s\'écrit avec **gu**, pingouin.' },
+                   { q: 'une …azelle', opts: ['g', 'gu', 'ge'], a: 'g', car: 'J\'entends [g] devant **a** : le **g** suffit, gazelle.' }, { q: 'un pin…ouin', opts: ['g', 'gu', 'ge'], a: 'g', car: 'J\'entends [g] devant **o** : le **g** suffit, pingouin.' },
                    { q: 'une …itare', opts: ['g', 'gu', 'ge'], a: 'gu', car: 'J\'entends [g] devant **i** : il faut **gu**, guitare.' }, { q: 'un pi…on', opts: ['g', 'gu', 'ge'], a: 'ge', car: 'J\'entends [j] devant **o** : il faut **ge**, pigeon.' },
                    { q: 'une ba…e', opts: ['g', 'gu', 'ge'], a: 'gu', car: 'J\'entends [g] devant **e** : il faut **gu**, bague.' }, { q: 'il man…e', opts: ['g', 'gu', 'ge'], a: 'g', car: 'J\'entends [j] devant **e** : le **g** suffit, mange.' },
                    { q: 'une oran…ade', opts: ['g', 'gu', 'ge'], a: 'ge', car: 'J\'entends [j] devant **a** : il faut **ge**, orangeade.' } ] },
@@ -197,7 +197,7 @@
       exercices: [
         { type: 'choice', kind: 'maths', rtl: true, titre: 'ثمن، باقٍ أو مال مُرجَع؟',
           consigne: 'أختار أمام كلّ جملة : ثمن أو باقٍ أو مال مُرجَع.',
-          aide: '🕵️ طريقة العميل : ① أسطّر السّؤال ② أحيط المعطيات المفيدة ③ أرسم ④ أحسب وأتثبّت ⑤ أجيب بجملة.',
+          aide: '🕵️ طريقة العميل : ① أسطّر السّؤال ② أحيط المعطيات المفيدة بخطّ ③ أرسم ④ أحسب وأتثبّت ⑤ أجيب بجملة.',
           items: [ { q: 'اشترت ساندرا قصّة بـ{3200} مي. …', opts: ['ثمن', 'باقٍ', 'مال مُرجَع'], a: 'ثمن', car: 'هذا ما تدفعه ساندرا لتأخذ القصّة : هو الثّمن.' },
                    { q: 'بقي لعزيز {850} مي. …', opts: ['ثمن', 'باقٍ', 'مال مُرجَع'], a: 'باقٍ', car: '«بقي» : المال الذي ما زال مع عزيز، هو الباقي.' },
                    { q: 'أرجع البائع لياسين {300} مي. …', opts: ['ثمن', 'باقٍ', 'مال مُرجَع'], a: 'مال مُرجَع', car: '«أرجع البائع» : دفع ياسين أكثر من الثّمن، فأعاد له البائع الفرق.' } ] },
@@ -233,13 +233,13 @@
       gadget: { emoji: '⌚', nom: 'Montre secrète' },
       briefing: "L'horloge du vieux château est bloquée. Pour la réparer, il faut des additions avec retenue et des minutes bien comptées.",
       exercices: [
-        { type: 'vertical', kind: 'maths', rtl: true, titre: 'أجمع ولا أنسى الحَمل',
-          consigne: 'أضع العمليّة عموديًّا وأحسب.', aide: '💡 الحَمل أكتبه صغيرًا فوق المنزلة الموالية، وأشطبه بعد أن أضيفه.',
+        { type: 'vertical', kind: 'maths', rtl: true, titre: 'أجمع بالاحتفاظ',
+          consigne: 'أضع العمليّة عموديًّا وأحسب.', aide: '💡 الاحتفاظ أكتبه صغيرًا فوق المنزلة الموالية، وأشطبه بعد أن أضيفه.',
           items: [ { a: 4895, b: 1712, op: '+', r: 6607, note: 'Piège fréquent : oublier la retenue des milliers.' }, { a: 2768, b: 3456, op: '+', r: 6224 },
                    { a: 1587, b: 2645, op: '+', r: 4232 }, { a: 3999, b: 1001, op: '+', r: 5000 } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: '⏰ الوقت', consigne: 'كم دقيقة؟',
           items: [ { q: 'ربع ساعة =', a: 15, suffix: 'دقيقة', car: 'السّاعة 60 دقيقة. أقسمها إلى 4 أجزاء متساوية : كلّ ربع 15 دقيقة.' }, { q: 'نصف ساعة =', a: 30, suffix: 'دقيقة', car: 'السّاعة 60 دقيقة، ونصفها 30 دقيقة.' },
-                   { q: 'ساعة إلّا ربع =', a: 45, suffix: 'دقيقة', car: 'ساعة كاملة 60 دقيقة، وينقصها ربع ساعة : أطرح 15 دقيقة.' }, { q: 'ساعة وربع =', a: 75, suffix: 'دقيقة', car: 'ساعة كاملة 60 دقيقة، وأضيف ربع ساعة : 15 دقيقة.' } ] },
+                   { q: 'ساعة إلّا ربعًا =', a: 45, suffix: 'دقيقة', car: 'ساعة كاملة 60 دقيقة، وينقصها ربع ساعة : أطرح 15 دقيقة.' }, { q: 'ساعة وربع =', a: 75, suffix: 'دقيقة', car: 'ساعة كاملة 60 دقيقة، وأضيف ربع ساعة : 15 دقيقة.' } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: '⏰ مباراة ياسين',
           consigne: 'بدأت مباراة ياسين على السّاعة الرّابعة، وانتهت على السّاعة الرّابعة وخمس وأربعين دقيقة. كم دامت المباراة؟',
           question: { q: QUOI, opts: ['الوقت الذي بدأت فيه المباراة', 'كم دامت المباراة', 'الوقت الذي انتهت فيه المباراة'], a: 'كم دامت المباراة' },
@@ -247,17 +247,17 @@
         { type: 'choice', kind: 'ar', rtl: true, titre: 'العربيّة : أصرّف الفعل «لَعِبَ» في الماضي', consigne: 'أختار الشّكل الصّحيح.',
           items: PRONOMS_AR.map((a, k) => ({ q: `${QUI_AR[k]} …`, opts: PRONOMS_AR, a, err: erreursPronom(k) })) },
         { type: 'choice', kind: 'ar', rtl: true, titre: 'العربيّة : إسكندر يخاطب يوسف',
-          consigne: 'أجعل إسكندر يخاطب يوسف : «نهضتُ باكرًا ثمّ خرجتُ.»',
+          consigne: 'قال إسكندر عن نفسه : «نهضتُ باكرًا ثمّ خرجتُ.» أحوّل الجملة ليخاطب إسكندر يوسف.',
           items: [ { q: '← …', opts: ['نهضتُ باكرًا ثمّ خرجتُ.', 'نهضتَ باكرًا ثمّ خرجتَ.', 'نهضَ باكرًا ثمّ خرجَ.'], a: 'نهضتَ باكرًا ثمّ خرجتَ.',
                      note: 'Piège fréquent : نهضتُ au lieu de نهضتَ (on s\'adresse à Youssef).', car: 'أخاطب يوسف، «أنتَ» : آخر كلّ فعل تاء عليها فتحة، نهضتَ وخرجتَ.' } ] },
         { type: 'reading', kind: 'flu', texte: 'B', relire: true, titre: 'Lecture chrono : relis le texte B et bats ton record !' },
         { type: 'classify', kind: 'fr', titre: 'Qui fait l\'action ?',
           consigne: 'Yassine dessine. · Les oiseaux chantent. · Elle lit. · Mon cousin nage. · Nous jouons. · Sandra rit.<br>**Range les sujets dans le tableau** : touche un sujet, puis sa colonne.',
           cats: ['Nom propre', 'Groupe nominal', 'Pronom personnel'],
-          car: ['C\'est le nom d\'une seule personne, avec une majuscule : **nom propre**.', 'Un petit mot puis un nom (les oiseaux, mon cousin) : **groupe nominal**.', 'Un petit mot qui remplace un nom (je, tu, il, elle, nous, vous, ils, elles) : **pronom personnel**.'],
+          car: ['C\'est le nom d\'une seule personne, avec une majuscule : **nom propre**.', 'Un petit mot puis un nom (les oiseaux, mon cousin) : **groupe nominal**.', 'Un petit mot qui remplace un nom (il, elle, ils, elles), ou qui désigne ceux qui parlent ou à qui l\'on parle (je, tu, nous, vous) : **pronom personnel**.'],
           items: [ { w: 'Yassine', c: 0 }, { w: 'Les oiseaux', c: 1 }, { w: 'Elle', c: 2 },
                    { w: 'Mon cousin', c: 1 }, { w: 'Nous', c: 2 }, { w: 'Sandra', c: 0 } ] },
-        { type: 'choice', kind: 'fr', titre: 'Il, elle, ils ou elles ?', comme: 'f1-sujet', consigne: 'Remplace le groupe nominal par **il, elle, ils ou elles**.',
+        { type: 'choice', kind: 'fr', titre: 'Il, elle, ils ou elles ?', comme: 'f1-sujet', consigne: 'Remplace le sujet par **il, elle, ils ou elles**.',
           items: [ { q: 'Les lions dorment. → … dorment.', opts: ['Il', 'Elle', 'Ils', 'Elles'], a: 'Ils' },
                    { q: 'Baya et Sandra chantent. → … chantent.', opts: ['Il', 'Elle', 'Ils', 'Elles'], a: 'Elles' },
                    { q: 'Le zèbre court. → … court.', opts: ['Il', 'Elle', 'Ils', 'Elles'], a: 'Il' } ] }
@@ -277,15 +277,15 @@
                    { q: '③ اشترى يوسف قبّعة بـ{2900} مي. كم بقي له؟', a: 1750, suffix: 'مي' },
                    { q: '④ اشترت بيّة عصيرًا وبقي لها {1000} مي. ما ثمن العصير؟', a: 1600, suffix: 'مي' } ] },
         { type: 'paper', kind: 'maths', rtl: true, titre: '⑤ أطرح سؤالًا مناسبًا ثمّ أجيب عنه',
-          taches: ['على كرّاسي : أكتب سؤالًا يناسب المسألة، ثمّ أجيب عنه بعمليّة وبجملة.'],
+          taches: ['بقي ليوسف {1750} مي، وبقي لبيّة {1000} مي.', 'على كرّاسي : أكتب سؤالًا يناسب هذه المعطيات، ثمّ أجيب عنه بعمليّة وبجملة.'],
           checklist: ['سؤال منطقيّ', 'عمليّة صحيحة', 'جواب بجملة'],
-          solution: 'مثال : كم بقي ليوسف وبيّة معًا؟ {1750} + {1000} = {2750} مي. (كلّ سؤال منطقيّ مقبول إذا كانت العمليّة صحيحة.)' },
+          solution: 'مثال : كم بقي ليوسف وبيّة معًا؟ {1750} + {1000} = {2750}. بقي لهما معًا {2750} مي. (كلّ سؤال منطقيّ مقبول إذا كانت العمليّة صحيحة.)' },
         { type: 'reading', kind: 'flu', texte: 'C', titre: 'Lecture chrono (1 minute)' },
         { type: 'repair', kind: 'fr', titre: 'Répare le carnet de l\'explorateur',
           consigne: 'Ces phrases viennent d\'un carnet abîmé par la pluie. Chaque phrase cache **1 ou 2 erreurs**. **Touche un mot pour le réparer.**',
           aide: AIDE_MAPA,
           note: 'Phrases typiques des productions écrites de 3e année. À dire à l\'enfant : « les idées sont bonnes, maintenant on les rend parfaites ».',
-          items: [ { s: 'Les élèves sont aller à la réserve.', a: 'Les élèves sont allés à la réserve.', car: 'Je remplace par « vendu » ou « vendre » : ils sont vendus. J\'écris donc **-é**, et un **s** car ils sont plusieurs : **allés**.' },
+          items: [ { s: 'Les élèves sont aller à la réserve.', a: 'Les élèves sont allés à la réserve.', car: 'Je remplace par « parti » ou « partir » : ils sont partis. J\'écris donc **-é**, et un **s** car ils sont plusieurs : **allés**.' },
                    { s: 'La girafe a une long cou.', a: 'La girafe a un long cou.', car: 'On dit **un** cou : tous les mots qui vont avec le suivent, un long cou.' },
                    { s: 'Elle a deux couleur sur son vondre.', a: 'Elle a deux couleurs sur son ventre.', car: '« Deux » annonce un pluriel : **couleurs**. Et j\'entends [an] dans **ventre**, comme dans vent.' },
                    { s: 'Le lion monge des animaux.', a: 'Le lion mange des animaux.', car: 'Je cherche l\'infinitif : **manger**, avec « an ». Le lion **mange**.' },
@@ -321,7 +321,7 @@
           a: ['chanter', 'finir', 'prendre', 'courir'],
           note: 'Piège fréquent : prendre « j\'écris » ou « elles dessinent » pour des infinitifs.' },
         { type: 'text', kind: 'fr', titre: 'Conjugue au présent', consigne: 'Écris le verbe conjugué.',
-          aide: 'Avec **ils / elles** (ou les oiseaux, mes amis…), le verbe finit par **-ent**, et ce -ent ne s\'entend pas !',
+          aide: 'Avec **ils / elles** (ou les enfants, mes amis…), les verbes en -er finissent par **-ent**, et ce -ent ne s\'entend pas !',
           items: [ { q: 'Les oiseaux (gazouiller) __', conj: { v: 'gazouiller', F: enER('gazouiller'), i: 5 }, a: ['gazouillent'], mode: 'nocase' },
                    { q: 'Baya et moi (jouer) __', conj: { v: 'jouer', F: enER('jouer'), i: 3 }, a: ['jouons'], mode: 'nocase' },
                    { q: 'Tu (danser) __', conj: { v: 'danser', F: enER('danser'), i: 1 }, a: ['danses'], mode: 'nocase' },
@@ -347,27 +347,27 @@
                    { q: '{1} م … {9} دسم و{10} صم', opts: ['>', '<', '='], a: '=', car: 'أحوّل أوّلًا : {1} م = {100} صم، و{9} دسم و{10} صم = {90} + {10} = {100} صم.' },
                    { q: '{70} صم … نصف متر و{2} دسم', opts: ['>', '<', '='], a: '=', car: 'أحوّل أوّلًا : نصف متر = {50} صم، و{2} دسم = {20} صم. المجموع {70} صم.' } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: 'شريط ساندرا',
-          consigne: 'طول شريط ساندرا متر واحد. قصّت منه ربع متر. كم بقي من الشّريط بالصّنتيمتر؟',
-          question: { q: QUOI, opts: ['طول الشّريط كلّه', 'طول ما بقي من الشّريط بالصّنتيمتر', 'طول القطعة التي قصّتها ساندرا'], a: 'طول ما بقي من الشّريط بالصّنتيمتر' },
+          consigne: 'طول شريط ساندرا متر واحد. قصّت منه ربع متر. كم بقي من الشّريط بالصّنتمتر؟',
+          question: { q: QUOI, opts: ['طول الشّريط كلّه', 'طول ما بقي من الشّريط بالصّنتمتر', 'طول القطعة التي قصّتها ساندرا'], a: 'طول ما بقي من الشّريط بالصّنتمتر' },
           items: [ { q: 'بقي', a: 75, suffix: 'صم', car: 'متر واحد = {100} صم، وربع المتر = {25} صم. الذي بقي : {100} − {25}.' } ] },
         { type: 'classify', kind: 'ev', rtl: true, titre: 'الإيقاظ العلمي : أصنّف الحيوانات',
           consigne: 'ألمس الحيوان ثمّ العمود المناسب.',
-          cats: ['حيوانات ولودة', 'بيوضة ترعى صغارها', 'بيوضة لا ترعى صغارها'],
+          cats: ['ولود', 'بيوض يرعى صغاره', 'بيوض لا يرعى صغاره'],
           car: ['تحمل الأمّ صغيرها في بطنها، ثمّ تلده وترضعه : ولود.', 'هذا طائر : يحضن بيضه، ثمّ يطعم صغاره أو يحميها.', 'تضع بيضها ثمّ تتركه : يخرج الصّغير ويعتمد على نفسه.'],
           items: [ { w: 'الضّفدعة', c: 2, note: 'Piège fréquent : la grenouille est souvent mal classée.' }, { w: 'الدّجاجة', c: 1 }, { w: 'القطّة', c: 0 },
-                   { w: 'السّلحفاة', c: 2 }, { w: 'الحمامة', c: 1 }, { w: 'الأرنب', c: 0 }, { w: 'الأفعى', c: 2 } ] },
+                   { w: 'السّلحفاة', c: 2 }, { w: 'الحمامة', c: 1 }, { w: 'الأرنب', c: 0 }, { w: 'الحرباء', c: 2 } ] },
         { type: 'choice', kind: 'fr', titre: 'Lis l\'histoire, puis réponds', histoire: HISTOIRE_TORTUE,
           consigne: 'Lis bien toute l\'histoire avant de répondre.',
-          items: [ { q: 'Sandra aide Youssef à porter la tortue. …', opts: ['Vrai', 'Faux'], a: 'Faux', obj: [10], preuve: 'Sa sœur Sandra se moque de lui : Tu as peur pour une tortue ?' },
+          items: [ { q: 'Sandra aide Youssef à porter la tortue. …', opts: ['Vrai', 'Faux'], a: 'Faux', obj: [10], preuve: 'Youssef prend doucement la tortue et la pose dans l\'herbe, près du ruisseau.' },
                    { q: 'Youssef aide Sandra pendant une heure. …', opts: ['Vrai', 'Faux'], a: 'Vrai', obj: [10], preuve: 'Youssef l\'aide pendant une heure.' },
-                   { q: 'Le contraire de « vite » dans le texte : …', opts: ['arrive', 'doucement', 'partout', 'enfin'], a: 'doucement', obj: [11], car: 'Quand on ne va pas vite, on va **doucement**. Je relis : « Youssef prend doucement la tortue ».' },
-                   { q: 'Le contraire de « perdu » dans le texte : …', opts: ['cherche', 'retrouvent', 'dort', 'sourit'], a: 'retrouvent', obj: [11], car: 'Un bracelet perdu, puis **retrouvé**. Je relis : « Ils le retrouvent enfin ».' } ] },
+                   { q: 'Le contraire de « vite » dans le texte : …', opts: ['arrive', 'doucement', 'partout', 'enfin'], a: 'doucement', obj: [11], car: 'Quand on ne va pas vite, on va **doucement**. Dans l\'histoire, « doucement » veut dire aussi « avec soin ».' },
+                   { q: 'Quel verbe du texte dit le contraire de « perdre » ? …', opts: ['cherche', 'retrouvent', 'dort', 'sourit'], a: 'retrouvent', obj: [11], car: 'Un bracelet perdu, puis **retrouvé**. Je relis : « Ils le retrouvent enfin ».' } ] },
         { type: 'paper', kind: 'fr', titre: 'Explique avec le texte', histoire: HISTOIRE_TORTUE,
           taches: ['Réponds à voix haute ou sur ton cahier, **par une phrase complète** :',
                    '1. Pourquoi Youssef pose-t-il la tortue dans l\'herbe ?',
                    '2. Sandra a-t-elle eu raison de se moquer de Youssef ? Explique avec le texte.'],
           checklist: ['Phrase complète', 'Argument tiré du texte'],
-          solution: '1. Parce qu\'une voiture arrive vite : il veut protéger la tortue.<br>2. Non : la tortue les a aidés à retrouver le bracelet (« ta tortue nous a montré le chemin »), et Youssef a aidé Sandra alors qu\'elle s\'était moquée de lui.',
+          solution: '1. Youssef pose la tortue dans l\'herbe parce qu\'une voiture arrive : il veut la protéger.<br>2. Non : la tortue les a aidés à retrouver le bracelet (« ta tortue nous a montré le chemin »), et Youssef a aidé Sandra alors qu\'elle s\'était moquée de lui.',
           note: 'Exiger une phrase complète et un argument tiré du texte : c\'est la question la plus souvent ratée.' },
         { type: 'reading', kind: 'flu', texte: 'D', titre: 'Lecture chrono : découvre le texte D' }
       ]
@@ -379,29 +379,29 @@
       briefing: "Bienvenue à la librairie ! Aujourd'hui, l'agent rend la monnaie sans se tromper.",
       exercices: [
         { type: 'number', kind: 'maths', rtl: true, titre: 'أُرجِع المال ①',
-          consigne: 'دفعت ساندرا {10000} مي لشراء محفظة ثمنها {7350} مي. كم أرجع لها البائع؟',
-          question: { q: QUOI, opts: ['المال الذي أرجعه البائع لساندرا', 'ثمن المحفظة', 'المال الذي دفعته ساندرا'], a: 'المال الذي أرجعه البائع لساندرا' },
+          consigne: 'دفعت ساندرا {10000} مي لشراء مقلمة ثمنها {7350} مي. كم أرجع لها البائع؟',
+          question: { q: QUOI, opts: ['المال الذي أرجعه البائع لساندرا', 'ثمن المقلمة', 'المال الذي دفعته ساندرا'], a: 'المال الذي أرجعه البائع لساندرا' },
           items: [ { q: 'أرجع لها البائع', a: 2650, suffix: 'مي' } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: 'أُرجِع المال ②',
           consigne: 'اشترى عزيز {3} كرّاسات، ثمن الكرّاس الواحد {900} مي، ودفع {5000} مي.',
-          question: { q: QUOI, opts: ['ثمن الكرّاس الواحد', 'المال الذي دفعه عزيز', 'ثمن الكرّاسات الثّلاث، ثمّ المال الذي أُرجِع لعزيز'], a: 'ثمن الكرّاسات الثّلاث، ثمّ المال الذي أُرجِع لعزيز' },
+          question: { q: QUOI, opts: ['ثمن الكرّاس الواحد', 'المال الذي دفعه عزيز', 'ثمن الكرّاسات الثّلاثة، ثمّ المال الذي أُرجِع لعزيز'], a: 'ثمن الكرّاسات الثّلاثة، ثمّ المال الذي أُرجِع لعزيز' },
           items: [ { q: 'ما ثمن الكرّاسات؟', a: 2700, suffix: 'مي' }, { q: 'كم أُرجِع له؟', a: 2300, suffix: 'مي' } ] },
         { type: 'paper', kind: 'maths', rtl: true, titre: 'أُرجِع المال ③',
-          taches: ['اشترى ياسين قلمًا بـ{1250} مي ودفع ورقة بـ{2000} مي.', 'على كرّاسي : أطرح سؤالًا ثمّ أجيب.'],
+          taches: ['اشترى ياسين قلمًا بـ{1250} مي ودفع قطعة نقديّة بـ{2000} مي.', 'على كرّاسي : أطرح سؤالًا ثمّ أجيب.'],
           checklist: ['سؤال منطقيّ', 'عمليّة صحيحة', 'جواب بجملة'],
-          solution: 'مثال : كم أرجع البائع لياسين؟ {2000} − {1250} = {750} مي.' },
+          solution: 'مثال : كم أرجع البائع لياسين؟ {2000} − {1250} = {750}. أرجع البائع لياسين {750} مي.' },
         { type: 'reading', kind: 'flu', texte: 'D', relire: true, titre: 'Lecture chrono : relis le texte D et bats ton record !' },
         { type: 'choice', kind: 'fr', titre: '-é ou -er ?', consigne: 'Le truc de l\'agent : remplace par « vendre / vendu ».',
           aide: 'Si je peux dire **vendre** → j\'écris **-er**. Si je peux dire **vendu** → j\'écris **-é**. Il va manger (il va vendre) · il a mangé (il a vendu).',
           items: [ { q: 'Je veux jou…', opts: ['-é', '-er'], a: '-er', car: 'Je veux **vendre** : ça se dit. J\'écris **-er**, jouer.' }, { q: 'Nous avons jou…', opts: ['-é', '-er'], a: '-é', car: 'Nous avons **vendu** : ça se dit. J\'écris **-é**, joué.' },
                    { q: 'Baya doit rang… sa chambre', opts: ['-é', '-er'], a: '-er', car: 'Baya doit **vendre** : ça se dit. J\'écris **-er**, ranger.' }, { q: 'Skander a gagn…', opts: ['-é', '-er'], a: '-é', car: 'Skander a **vendu** : ça se dit. J\'écris **-é**, gagné.' },
-                   { q: 'Tu vas tomb…', opts: ['-é', '-er'], a: '-er', car: 'Tu vas **vendre** : ça se dit. J\'écris **-er**, tomber.' }, { q: 'Aziz est tomb…', opts: ['-é', '-er'], a: '-é', car: 'Aziz est **vendu**, et non « vendre » : j\'écris **-é**, tombé.' } ] },
+                   { q: 'Tu vas tomb…', opts: ['-é', '-er'], a: '-er', car: 'Tu vas **vendre** : ça se dit. J\'écris **-er**, tomber.' }, { q: 'Le livre est tomb…', opts: ['-é', '-er'], a: '-é', car: 'Le livre est **vendu**, et non « vendre » : j\'écris **-é**, tombé.' } ] },
         { type: 'choice', kind: 'fr', titre: 'Les mots de l\'explorateur', consigne: 'Relie chaque mot à sa définition.',
           items: [ { q: 'la crinière : …', opts: DEFINITIONS, a: 'les longs poils autour de la tête du lion', car: 'La **crinière** entoure la tête du lion. Le cheval en a une aussi, sur le cou.' },
                    { q: 'les rayures : …', opts: DEFINITIONS, a: 'les bandes noires et blanches du zèbre', car: 'Des **rayures** sont des bandes, comme sur le zèbre.' },
-                   { q: 'le pelage : …', opts: DEFINITIONS, a: 'les poils qui couvrent le corps d\'un animal', car: 'Dans **pelage**, il y a l\'idée de poil : c\'est tout ce qui couvre le corps.' },
+                   { q: 'le pelage : …', opts: DEFINITIONS, a: 'les poils qui couvrent le corps d\'un animal', car: 'Dans **pelage**, il y a l\'idée de poil : ce sont tous les poils qui couvrent le corps.' },
                    { q: 'les griffes : …', opts: DEFINITIONS, a: 'les ongles pointus du lion', car: 'Le lion **griffe** avec ses griffes : ce sont ses ongles.' },
-                   { q: 'les taches : …', opts: DEFINITIONS, a: 'les petites marques sur la peau de la girafe', car: 'Une **tache** est une petite marque, comme sur la girafe.' } ] }
+                   { q: 'les taches : …', opts: DEFINITIONS, a: 'les marques brunes sur la peau de la girafe', car: 'Une **tache** est une marque d\'une autre couleur, comme sur la girafe.' } ] }
       ]
     },
     /* ===================== MISSION 9 ===================== */
@@ -429,7 +429,7 @@
           solution: 'Compter les erreurs avec lui, mot par mot. Objectif zéro.' },
         { type: 'text', kind: 'en', titre: 'English : capitals and spaces', consigne: 'Write the sentence with capitals and spaces.',
           items: [ { q: 'iliketoys →', a: ['I like toys.', 'I like toys'], mode: 'exact' },
-                   { q: 'bayasbirthdayisinnovember →', a: ['Baya\'s birthday is in November.', 'Baya\'s birthday is in November'], mode: 'exact' } ] }
+                   { q: 'mybirthdayisinnovember →', a: ['My birthday is in November.', 'My birthday is in November'], mode: 'exact' } ] }
       ]
     },
     /* ===================== MISSION 10 ===================== */
@@ -441,14 +441,14 @@
         { type: 'reading', kind: 'flu', texte: 'E', relire: true, titre: 'Lecture chrono : bats ton record sur le texte E !' },
         { type: 'vertical', kind: 'maths', rtl: true, titre: 'الامتحان السّرّيّ ①', consigne: 'أحسب ثمّ أتثبّت.', aide: AIDE_SOUSTRACTION,
           items: [ { a: 5204, b: 2678, op: '-', r: 2526 } ] },
-        { type: 'number', kind: 'maths', rtl: true, titre: 'الامتحان السّرّيّ ②', consigne: 'أحوّل إلى الصّنتيمتر.', aide: AIDE_LONGUEURS,
+        { type: 'number', kind: 'maths', rtl: true, titre: 'الامتحان السّرّيّ ②', consigne: 'أحوّل إلى الصّنتمتر.', aide: AIDE_LONGUEURS,
           items: [ { q: 'نصف متر و{5} صم =', a: 55, suffix: 'صم' }, { q: '{3} دسم ونصف دسم =', a: 35, suffix: 'صم' } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: 'الامتحان السّرّيّ ③',
           consigne: 'مع ياسين {2500} مي. اشترى كرةً بـ{1850} مي، ثمّ أعطته أمّه {1000} مي.',
           question: { q: QUOI, opts: ['المال الذي أعطته له أمّه', 'ما بقي لياسين بعد شراء الكرة، ثمّ ما أصبح معه', 'ثمن الكرة'], a: 'ما بقي لياسين بعد شراء الكرة، ثمّ ما أصبح معه' },
           items: [ { q: 'كم بقي له بعد شراء الكرة؟', a: 650, suffix: 'مي' }, { q: 'كم أصبح معه؟', a: 1650, suffix: 'مي' } ] },
         { type: 'number', kind: 'maths', rtl: true, titre: 'الامتحان السّرّيّ ④', consigne: 'كم دقيقة؟',
-          items: [ { q: 'ساعة إلّا ربع =', a: 45, suffix: 'دقيقة', car: 'ساعة كاملة 60 دقيقة، وينقصها ربع ساعة : أطرح 15 دقيقة.' } ] },
+          items: [ { q: 'ساعة إلّا ربعًا =', a: 45, suffix: 'دقيقة', car: 'ساعة كاملة 60 دقيقة، وينقصها ربع ساعة : أطرح 15 دقيقة.' } ] },
         { type: 'repair', kind: 'fr', titre: 'L\'épreuve du français : corrige', comme: 'f-gn',
           consigne: '**Touche un mot pour le réparer.**', aide: AIDE_MAPA,
           items: [ { s: 'Les oiseaux chantons dans le jardin.', a: 'Les oiseaux chantent dans le jardin.', car: 'Les oiseaux, c\'est **ils** : le verbe finit par -ent, **chantent**.' },
@@ -529,5 +529,10 @@
   };
 
   // Thème par défaut du moteur (src/pack/contenu.js), avec les « erreurs qui parlent ».
-  window.AGENT_DATA = { TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS, LECONS, COMPETENCES, THEME: { erreurs: true } };
+  // Prénoms du contenu, remplacés par ceux que le parent saisit. Une réplique (genre compris) par prénom utilisé.
+  const DISTRIBUTION = [
+    { id: 'heros', fr: 'Skander', ar: 'إسكندر', genre: 'm', heros: true }, { id: 'ami1', fr: 'Aziz', ar: 'عزيز', genre: 'm' }, { id: 'ami2', fr: 'Youssef', ar: 'يوسف', genre: 'm' },
+    { id: 'ami3', fr: 'Yassine', ar: 'ياسين', genre: 'm' }, { id: 'amie1', fr: 'Baya', ar: 'بيّة', genre: 'f' }, { id: 'amie2', fr: 'Sandra', ar: 'ساندرا', genre: 'f' }
+  ];
+  window.AGENT_DATA = { DISTRIBUTION, TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS, LECONS, COMPETENCES, THEME: { erreurs: true } };
 })();

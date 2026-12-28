@@ -2,6 +2,7 @@ icones/icone-192.png
 icones/icone-512.png
 index.html
 jeu.js
+langue-ar.js
 lecons/soustraction/ch01/audio/ar/accueil.mp3
 lecons/soustraction/ch01/audio/ar/calcul.mp3
 lecons/soustraction/ch01/audio/ar/contexte.mp3
@@ -27,8 +28,11 @@ polices/noto-naskh-arabic-400.woff2
 polices/noto-naskh-arabic-700.woff2
 style.css
 theme.css
+trimestre-aides.js
 trimestre-competences.js
+trimestre-langue-ar.js
 trimestre-outils.js
+trimestre-scenarios.js
 trimestre1-langues.js
 trimestre1.js
 trimestre2-langues.js
