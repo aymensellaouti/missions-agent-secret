@@ -176,6 +176,8 @@
     try { return speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang)) || null; } catch (e) { return null; }
   }
   const canSpeak = lang => TTS && (!!voiceFor(lang) || (lang === 'fr' && !speechSynthesis.getVoices().length));
+  // Les voix arrivent parfois après l'affichage (jeu rouvert dans un exercice) : le bouton apparaît alors.
+  if (TTS && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => document.querySelectorAll('[data-speak][hidden]').forEach(b => { b.hidden = !canSpeak(b.dataset.speak); }));
   function speak(text, lang) {
     if (!TTS) return;
     try {
@@ -273,6 +275,65 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Où en est l'utilisateur : une route par écran, gardée sur l'appareil */
+  /* ------------------------------------------------------------------ */
+  // Chaque écran annonce sa route (#/entrainement/bilan). Actualiser, revenir en arrière ou rouvrir le jeu
+  // ramène au même écran, sans réseau. Le contenu vient de la sauvegarde ; la clé « -ecran » ne garde que
+  // la position, propre à cet appareil : { r : route, t : dernière présence, d : données de l'écran }.
+  //   carte | carnet | diplome | parent[/mission/ID[/essai]] | mission/ID[/jeu | /recompense]
+  //   entrainement[/TRIMESTRE] | entrainement/notion/ID | entrainement/seance | entrainement/bilan
+  const CLE_ECRAN = KEY + '-ecran', RETOUR_MAX = 60 * 60000;
+  let routeCourante = null, leconOuverte = null;
+  const lireEcran = () => { try { const v = JSON.parse(localStorage.getItem(CLE_ECRAN)); return v && typeof v.r === 'string' ? v : null; } catch (e) { return null; } };
+  const ecrireEcran = v => { if (DEMO) return; try { localStorage.setItem(CLE_ECRAN, JSON.stringify(v)); } catch (e) { /* mémoire seule */ } };
+  function route(r, d) {
+    const avant = routeCourante; routeCourante = r;
+    if (DEMO) return;
+    // Après un exercice, « retour » ne doit pas y ramener : l'écran suivant prend sa place dans l'historique.
+    const remplace = avant === null || /\/(jeu|seance)$/.test(avant);
+    try { if (location.hash !== '#/' + r) history[remplace ? 'replaceState' : 'pushState'](null, '', '#/' + r); } catch (e) { /* historique indisponible */ }
+    ecrireEcran({ r, t: Date.now(), d });
+  }
+  const routeAdresse = () => { const m = /^#\/(.+)$/.exec(location.hash); try { return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } };
+  // Affiche l'écran d'une route. Si elle n'a plus de sens (mission finie, contenu changé), l'écran le plus proche.
+  function aller(r) {
+    const [ou, a, b] = String(r).split('/'), vu = lireEcran();
+    const memeRun = run && !run.fini && r === (run.entr ? 'entrainement/seance' : `mission/${run.m.id}/jeu`);
+    if (run && !memeRun) leaveRunOk();
+    routeCourante = null;
+    if (memeRun) return reprendreEcran();
+    if (ou === 'carnet') return showCarnet();
+    if (ou === 'diplome' && MISSIONS.every(m => mState(m.id).done)) return showDiplome();
+    if (ou === 'parent') return parentOuvert ? ecranParent(r) : showPorteParent(r);
+    if (ou === 'entrainement' && ENTR) return ENTR.aller(a, b);
+    const i = ou === 'mission' ? MISSIONS.findIndex(m => String(m.id) === a) : -1;
+    if (i >= 0 && unlocked(i)) {
+      const ec = enCours();
+      if (b === 'jeu' && ec && ec.idx === i) return reprendre();
+      if (b === 'recompense' && vu && vu.r === r && vu.d && vu.d.id === MISSIONS[i].id) return ecranRecompense(vu.d);
+      if (b !== 'recompense') showBriefing(i); // peut refuser : une mission par jour
+    }
+    if (routeCourante === null) showMap();
+  }
+  // Au lancement : l'adresse d'abord (actualiser). Sans adresse (application rouverte), le dernier écran s'il date
+  // de moins d'une heure ; plus tard, l'accueil de la même partie, où une séance commencée se reprend d'un bouton.
+  function routeDepart(adresse, vu, maintenant) {
+    if (adresse) return adresse;
+    if (!vu || vu.r.startsWith('parent')) return 'carte';
+    return maintenant - vu.t < RETOUR_MAX ? vu.r : vu.r.startsWith('entrainement') ? 'entrainement' : 'carte';
+  }
+  function demarrer() {
+    const lecon = history.state && history.state.lecon;
+    try { aller(routeDepart(routeAdresse(), lireEcran(), Date.now())); }
+    catch (e) { console.error(e); run = null; routeCourante = null; showMap(); } // un écran illisible ne bloque jamais le jeu
+    if (lecon && LECONS[lecon]) ouvrirLecon(lecon, true);
+    window.addEventListener('popstate', () => {
+      if (leconOuverte) { leconOuverte(true); return; }
+      const r = routeAdresse() || 'carte'; if (r !== routeCourante) aller(r);
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Sauvegarde continue de la mission en cours et journal du travail    */
   /* ------------------------------------------------------------------ */
   let collectCourant = null; // lit l'exercice affiché (réponses pas encore validées)
@@ -303,12 +364,17 @@
     save();
   }
   function sauverEnSortant() {
+    if (routeCourante && !DEMO) { const v = lireEcran(); if (v && v.r === routeCourante) { v.t = Date.now(); ecrireEcran(v); } }
     if (!run || run.fini) return;
     if (collectCourant) { try { const c = collectCourant(); run.answers[c.idx] = c.val; } catch (e) { /* écran sans réponse */ } }
     saveRun();
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sauverEnSortant(); });
   window.addEventListener('pagehide', sauverEnSortant);
+  // Batterie vide ou application tuée : la réponse en train d'être écrite est gardée au bout d'une seconde.
+  let gardeSaisie = 0;
+  const saisie = () => { clearTimeout(gardeSaisie); gardeSaisie = setTimeout(() => { if (collectCourant) sauverEnSortant(); }, 1000); };
+  if (!DEMO) ['input', 'click'].forEach(t => app.addEventListener(t, saisie));
 
   // Mission en cours valide (le contenu a pu changer depuis la sauvegarde).
   function enCours() {
@@ -712,7 +778,7 @@
     opt = opt || {};
     parentOuvert = false; // la porte de la zone parent se referme en revenant au jeu
     if (run) sauverEnSortant();
-    run = null;
+    run = null; route('carte');
     const ec = enCours();
     const just = opt.justDone;
     const cur = currentIndex();
@@ -793,6 +859,7 @@
     if (!DEMO && S.settings.unParJour && !ms.done && !(ec && ec.idx === i) && MISSIONS.some(x => mState(x.id).date === today() && x.id !== m.id)) {
       toast(TH.unParJour, 'warn'); return;
     }
+    route(`mission/${m.id}`);
     const kinds = m.exercices.map(ex => `<span class="kchip k-${ex.kind}" title="${esc(plain(ex.titre))}">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span>`).join('');
     const el = screen(`
       <div class="mission-banner"><span class="mb-lieu">${m.lieu}</span><div><div class="mb-num">Mission ${m.id}</div><h1>${esc(m.titre)}</h1></div></div>
@@ -1033,7 +1100,8 @@
     const v = S.lecons[id] || (S.lecons[id] = { n: 0, date: '', scores: [] });
     v.n++; v.date = today(); v.scores = v.scores.concat([[+juste || 0, +sur || 0]]).slice(-5); save();
   }
-  function ouvrirLecon(id) {
+  // La leçon a sa place dans l'historique : « retour » la ferme, un rechargement la rouvre par-dessus le même écran.
+  function ouvrirLecon(id, rouverte) {
     const L = LECONS[id], t0 = Date.now(); if (!L) return null;
     if (TTS) { try { speechSynthesis.cancel(); } catch (e) { /* rien */ } }
     const o = document.createElement('div');
@@ -1046,8 +1114,10 @@
       if (e.data.fermer) fermer();
     };
     // Le chrono de la mission ne compte pas le temps passé dans la leçon.
-    const fermer = () => { if (!o.isConnected) return; window.removeEventListener('message', recu); o.remove(); document.body.classList.remove('lecon-ouverte'); if (run) run.t0 += Date.now() - t0; if (suivie) ENC.leconFaite(); };
+    const fermer = retour => { if (!o.isConnected) return; leconOuverte = null; if (!DEMO && retour !== true && history.state && history.state.lecon) history.back(); window.removeEventListener('message', recu); o.remove(); document.body.classList.remove('lecon-ouverte'); if (run) run.t0 += Date.now() - t0; if (suivie) ENC.leconFaite(); };
     window.addEventListener('message', recu);
+    if (!DEMO && !rouverte) { try { history.pushState({ lecon: id }, '', location.href); } catch (e) { /* historique indisponible */ } }
+    leconOuverte = fermer;
     o.querySelector('.lecon-x').onclick = fermer;
     document.body.classList.add('lecon-ouverte'); document.body.appendChild(o);
     cadre.focus();
@@ -1055,11 +1125,12 @@
     return { o, fermer };
   }
 
+  const routeRun = () => route(run.entr ? 'entrainement/seance' : `mission/${run.m.id}/jeu`);
   function showExercise() {
     const m = run.m;
     const idx = run.phase === 'play' ? run.ex : run.hunt[run.hp];
     const ex = m.exercices[idx];
-    run.ecran = 'ex'; saveRun();
+    run.ecran = 'ex'; routeRun(); saveRun();
     if (run.entr && ENTR.porteFiche(run, idx)) return;
     // Porte d'entrée : lecture à voix haute, puis mini-question pour les problèmes.
     if (run.phase === 'play' && lectureActive(ex) && !run.lu[idx]) return showLecture(idx);
@@ -1073,7 +1144,7 @@
       ${run.phase === 'hunt' ? `<div class="hunt-banner">🔍 <b>Chasse aux erreurs</b> : ${plural(nErr, 'erreur cachée', 'erreurs cachées')} dans cet exercice. Relis, trouve et répare !</div>` : ''}
       <article class="card ex k-${ex.kind}">${CPT.etiquette(ex)}
         <header class="ex-head" ${sens(dir)}><span class="kicon">${ex.type === 'paper' ? '📝' : KIND[ex.kind]}</span><h2>${rich(ex.titre)}</h2>
-          ${canSpeak(lang) && ex.type !== 'reading' ? `<button type="button" class="btn tiny ghost" data-speak="1" title="Écouter la consigne">🔊</button>` : ''}</header>
+          ${TTS && ex.type !== 'reading' ? `<button type="button" class="btn tiny ghost" data-speak="${lang}"${canSpeak(lang) ? '' : ' hidden'} title="Écouter la consigne">🔊</button>` : ''}</header>
         ${ex.histoire ? `<div class="histoire"${ex.rtl ? ' dir="rtl" lang="ar"' : ''}>${rich(ex.histoire)}</div>` : ''}
         ${ex.consigne ? `<div class="consigne" ${sens(dir)}>${rich(ex.consigne)}</div>` : ''}
         ${ex.aide ? `<div class="aide" ${sens(dir)}>${rich(ex.aide)}</div>` : ''}${boutonLecon(ex)}
@@ -1127,7 +1198,7 @@
   // fete : fin du dernier exercice (une reprise réaffiche le rapport sans rejouer la fête).
   function showReport(fete) {
     const m = run.m, g = D.EQUIPE[TH.guideRapport];
-    run.ecran = 'report'; saveRun();
+    run.ecran = 'report'; routeRun(); saveRun();
     const errs = run.first.map(r => (r ? r.filter(x => !x.ok).length : 0));
     const tot = errs.reduce((a, b) => a + b, 0);
     const rows = m.exercices.map((ex, k) => {
@@ -1170,7 +1241,7 @@
 
   function showCorrection() {
     const m = run.m;
-    run.ecran = 'correction'; saveRun();
+    run.ecran = 'correction'; routeRun(); saveRun();
     const cards = m.exercices.map((ex, k) => {
       const dir = ex.rtl ? 'rtl' : 'ltr';
       let inner = '';
@@ -1231,12 +1302,17 @@
     run.fini = true; S.encours = null;
     save();
     const gAfter = grade();
-    const ng = nextGrade();
-    const t = minutes();
-    const idx = run.idx;
-    const labels = ['Mission terminée', '70 % juste du premier coup', 'Tout est réparé à la fin'];
     // Le résultat se dit compétence par compétence ; les étoiles restent la récompense du jeu.
     const comp = CPT.resultats(m.exercices, run.first, run.final), fete = ENC.mission(Object.assign({ pct, tout: s === 3, repare: found }, CPT.trier(comp, 80)));
+    ecranRecompense({ id: m.id, crit, found, bonus, lec, firstTime, promo: gAfter.nom !== gBefore.nom, t: minutes(), fete });
+    crit.forEach((c, k) => { if (c) setTimeout(SFX.star, 300 + k * 450); });
+    setTimeout(() => ENC.jouer(fete.genre), 1300); // après les étoiles
+  }
+  // Tout ce que l'écran montre est dans R, gardé avec la route : il se réaffiche à l'identique après un rechargement.
+  function ecranRecompense(R) {
+    const { crit, found, bonus, lec, firstTime, promo, t, fete } = R, idx = MISSIONS.findIndex(x => x.id === R.id), m = MISSIONS[idx], gAfter = grade(), ng = nextGrade();
+    route(`mission/${m.id}/recompense`, R);
+    const labels = ['Mission terminée', '70 % juste du premier coup', 'Tout est réparé à la fin'];
     const el = screen(`
       <h1 class="center">${esc(TH.felicitations)}</h1>${ENC.html(fete)}
       <div class="big-stars">${crit.map((c, k) => `<span class="bstar${c ? ' won' : ''}" style="--d:${0.3 + k * 0.45}s">★</span>`).join('')}</div>
@@ -1244,14 +1320,12 @@
         ${found ? `<li class="ok bonus">✨ +${plural(bonus, 'étoile bonus', 'étoiles bonus')} : ${plural(found, 'erreur retrouvée', 'erreurs retrouvées')} ${TH.toutSeul} !${found > bonus ? ` <span class="muted small">(2 étoiles bonus au maximum par mission)</span>` : ''}</li>` : ''}
         ${lec && lec.total ? `<li class="${lec.lues === lec.total ? 'ok' : ''}">🎙️ Consignes lues à voix haute : ${lec.lues} sur ${lec.total}${lec.questions ? ` · 🤔 Questions comprises : ${lec.comprises} sur ${lec.questions}` : ''}</li>` : ''}</ul>
       ${firstTime ? `<div class="gadget"><div class="gadget-card"><div class="g-emoji">${m.gadget.emoji}</div><div>${TH.nouveauGadget}<br><b>${esc(m.gadget.nom)}</b></div></div></div>` : ''}
-      ${gAfter.nom !== gBefore.nom ? `<div class="card promo">🎖️ Nouveau grade : <b>${gAfter.nom}</b> !</div>` : ''}
+      ${promo ? `<div class="card promo">🎖️ Nouveau grade : <b>${gAfter.nom}</b> !</div>` : ''}
       <div class="card"><div>⭐ Total : <b>${totalStars()}</b> étoiles · Grade : <b>${gAfter.nom}</b></div>
         <div class="bar"><span style="width:${Math.min(100, Math.round(100 * totalStars() / 30))}%"></span></div>
         <p class="muted small">${ng ? `Encore ${ng.min - totalStars()} ⭐ pour devenir ${ng.nom}.` : `Grade maximum : ${D.GRADES[D.GRADES.length - 1].nom} 🏅`} Temps de la mission : ${t} min.</p></div>
       <div class="actions">${m.id === MISSIONS.length ? '<button class="btn primary big" data-diplome="1">🏅 Mon diplôme</button>' : ''}
         <button class="btn ${m.id === MISSIONS.length ? 'ghost' : 'primary big'}" data-map="1">🗺️ Retour à la carte</button></div>`, 'reward-screen');
-    crit.forEach((c, k) => { if (c) setTimeout(SFX.star, 300 + k * 450); });
-    setTimeout(() => ENC.jouer(fete.genre), 1300); // après les étoiles
     el.querySelector('[data-map]').onclick = () => { run = null; showMap({ justDone: firstTime ? idx : null }); };
     const dp = el.querySelector('[data-diplome]'); if (dp) dp.onclick = () => { run = null; showDiplome(); };
   }
@@ -1295,7 +1369,7 @@
 
   function showCarnet() {
     if (!leaveRunOk()) return;
-    parentOuvert = false;
+    parentOuvert = false; route('carnet');
     const ng = nextGrade();
     screen(`<h1>${TH.carnet}</h1>
       <div class="card"><div class="carnet-grade"><span class="badge-big">${TH.avatar}</span><div><b>${grade().nom}</b><br>⭐ ${totalStars()} étoiles${ng ? ` · prochain grade : ${ng.nom} (${ng.min} ⭐)` : ''}</div></div>
@@ -1412,7 +1486,10 @@
 
   // Porte de la zone parent : une multiplication que l'enfant de 3e année ne sait pas encore faire.
   let parentOuvert = false;
-  function showPorteParent() {
+  // ensuite : l'écran demandé derrière la porte (relecture d'une mission après un rechargement).
+  const ecranParent = r => { const [, quoi, id, essai] = r.split('/'); return quoi === 'mission' ? showTravail(+id, essai === undefined ? null : essai === 'encours' ? essai : +essai) : showParent(); };
+  function showPorteParent(ensuite) {
+    ensuite = ensuite || 'parent'; route(ensuite);
     const [a0, a1, b0, b1] = TH.porte, a = a0 + Math.floor(Math.random() * (a1 - a0 + 1)), b = b0 + Math.floor(Math.random() * (b1 - b0 + 1));
     const el = screen(`<h1>⚙️ Zone parent</h1>
       <div class="card porte"><p>Cette zone est réservée aux adultes : on y trouve les réponses, le suivi et les réglages.</p>
@@ -1420,8 +1497,8 @@
         <div class="actions"><button class="btn ghost" data-map="1">🗺️ Carte</button><button class="btn primary" data-entrer="1">Entrer</button></div></div>`, 'porte-screen');
     const inp = el.querySelector('[data-porte]');
     const go = () => {
-      if (parseNum(inp.value) === a * b) { parentOuvert = true; showParent(); return; }
-      toast('Ce n\'est pas le bon résultat.', 'warn'); showPorteParent();
+      if (parseNum(inp.value) === a * b) { parentOuvert = true; ecranParent(ensuite); return; }
+      toast('Ce n\'est pas le bon résultat.', 'warn'); showPorteParent(ensuite);
     };
     el.querySelector('[data-entrer]').onclick = go;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -1433,6 +1510,7 @@
   // réponse après la chasse et la bonne réponse. quel : numéro d'essai, ou 'encours'.
   function showTravail(mid, quel) {
     const m = MISSIONS.find(x => x.id === mid); if (!m) return showParent();
+    route(`parent/mission/${mid}${quel == null ? '' : '/' + quel}`);
     const essais = essaisDe(m), ec = enCours() && enCours().id === mid ? enCours() : null;
     if (quel == null) quel = essais.length ? essais.length - 1 : 'encours';
     if (quel === 'encours' && !ec) quel = essais.length - 1;
@@ -1500,6 +1578,7 @@
   function showParent() {
     if (!leaveRunOk()) return;
     if (!parentOuvert && !params.has('demo')) return showPorteParent();
+    route('parent');
     const r = travailResume(), ec = enCours(), imp = impactObjectifs();
     const tuile = (ico, val, lab) => `<div class="tuile"><span class="t-ico">${ico}</span><b>${val}</b><small>${lab}</small></div>`;
     const sansDetail = MISSIONS.filter(m => mState(m.id).done && !essaisDe(m).length).map(m => m.id);
@@ -1549,6 +1628,7 @@
     el.querySelector('[data-map]').onclick = () => showMap();
   }
   function showDiplome() {
+    route('diplome');
     const allDone = MISSIONS.every(m => mState(m.id).done);
     const el = screen(`<div class="diplome">
         <div class="d-medal">🏅</div><div class="d-big">Diplôme ${/^[aeiouyhéèêàâîôû]/i.test(grade().nom) ? "d'" : 'de '}${grade().nom}</div>
@@ -2009,6 +2089,22 @@
       check(/class="indice"/.test(resRows(g, g, false, vx.rtl)) && !/class="indice"/.test(resRows(g, g, true, vx.rtl)) && /🔎/.test(resRows(g, g, true, vx.rtl)), 'Erreurs : indice à l\'enfant, nom au parent');
       S = fresh(); S.travail[vm.id] = [{ d: today(), nEx: vm.exercices.length, a1: rep, a2: rep }]; check(erreursRecentes().length === 1 && erreursRecentes()[0].id === 'signe', 'Erreurs : relevé des missions'); S = fresh();
     }
+    // Routes : chaque écran se retrouve depuis son adresse, une adresse sans objet mène à un écran valable.
+    try {
+      const va = (r, attendu) => { aller(r); check(routeCourante === attendu && !!app.querySelector('.screen'), `Route ${r} : ${routeCourante} au lieu de ${attendu}`); };
+      S = fresh(); run = null; parentOuvert = false;
+      const m1 = MISSIONS[0], id = m1.id, der = MISSIONS[MISSIONS.length - 1].id;
+      va('carte', 'carte'); va('carnet', 'carnet'); va(`mission/${id}`, `mission/${id}`); va(`mission/${der}`, 'carte'); va('mission/99', 'carte'); va('n\'importe/quoi', 'carte'); va('diplome', 'carte'); va(`mission/${id}/recompense`, 'carte');
+      va(`mission/${id}/jeu`, `mission/${id}`);
+      startMission(0); run.ex = 1; run.answers[0] = deepCopy(T[m1.exercices[0].type].correct(m1.exercices[0])); saveRun(); check(routeCourante === `mission/${id}/jeu`, 'Route de la mission en cours');
+      S = chargerEtat(JSON.stringify(S)); run = null; va(`mission/${id}/jeu`, `mission/${id}/jeu`); check(run && run.ex === 1 && run.answers[0] != null, 'Route : la mission ne reprend pas au même exercice');
+      va(`mission/${id}`, `mission/${id}`); check(!run && enCours() && enCours().ex === 1, 'Route : quitter la mission a perdu l\'étape');
+      va(`parent/mission/${id}`, `parent/mission/${id}`); check(!!app.querySelector('.porte-screen'), 'Route : la porte de la zone parent est contournée');
+      parentOuvert = true; va(`parent/mission/${id}`, `parent/mission/${id}`); check(!!app.querySelector('.travail-screen'), 'Route : relecture d\'une mission'); va('parent', 'parent'); parentOuvert = false;
+      const h = 36e5, dep = (r, age, adr) => routeDepart(adr || null, r && { r, t: 0 }, age);
+      check([dep(null, 0), dep('entrainement/bilan', h / 2), dep('entrainement/bilan', 2 * h), dep(`mission/${id}/jeu`, 2 * h), dep('parent', 1), dep('carte', 1, 'carnet')].join() === 'carte,entrainement/bilan,entrainement,carte,carte,carnet', 'Route de départ');
+      S = fresh(); run = null;
+    } catch (e) { check(false, 'Routes : ' + e.message); }
     if (ENTR) {
       const lireSiBesoin = () => { if (app.querySelector('[data-lire]')) lire(60000); if (app.querySelector('.question-screen')) { const q = run.m.exercices[run.ex].question; click(`[data-o="${q.opts.indexOf(q.a)}"]`); } };
       out.push(ENTR.autotest(check, { app, click, lireSiBesoin }));
@@ -2028,7 +2124,7 @@
   const ENTR = window.MODULE_ENTRAINEMENT ? window.MODULE_ENTRAINEMENT({
     ENC, CPT, ERR, T, TH, KIND, SFX, AUTO, DEMO, esc, rich, plural, today, deepCopy, compute, tokenize, dateCourte, minutes, couleur, pc,
     S: () => S, setS: x => { S = x; }, sens, run: () => run, setRun: x => { run = x; }, fresh, chargerEtat, save, saveRun, journalLigne, compterTemps, leaveRunOk,
-    screen, toast, confetti, missionBar, startClock, boutonLecon, brancherLecons, showExercise, showMap, reprendreEcran, gradeAll, demoAnswers,
+    route, screen, toast, confetti, missionBar, startClock, boutonLecon, brancherLecons, showExercise, showMap, reprendreEcran, gradeAll, demoAnswers,
     ouvrirParent: () => { parentOuvert = true; showParent(); }
   }) : null;
 
@@ -2037,5 +2133,5 @@
   if (!DEMO && navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(() => {}); } catch (e) { /* rien */ } }
   if (params.has('autotest')) autotest();
   else if (params.has('demo')) demo(params.get('demo'));
-  else showMap();
+  else demarrer();
 })();
