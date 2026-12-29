@@ -1,1 +1,1 @@
-window.VERSION_JEU = { date: '2026-12-28', empreinte: '0e852e8854' };
+window.VERSION_JEU = { date: '2026-12-29', empreinte: '6153894d4f' };
