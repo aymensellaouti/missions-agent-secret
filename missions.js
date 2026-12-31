@@ -537,5 +537,9 @@
     { id: 'heros', fr: 'Skander', ar: 'إسكندر', genre: 'm', heros: true }, { id: 'ami1', fr: 'Aziz', ar: 'عزيز', genre: 'm' }, { id: 'ami2', fr: 'Youssef', ar: 'يوسف', genre: 'm' },
     { id: 'ami3', fr: 'Yassine', ar: 'ياسين', genre: 'm' }, { id: 'amie1', fr: 'Baya', ar: 'بيّة', genre: 'f' }, { id: 'amie2', fr: 'Sandra', ar: 'ساندرا', genre: 'f' }
   ];
-  window.AGENT_DATA = { DISTRIBUTION, TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS, LECONS, COMPETENCES, THEME: { erreurs: true } };
+  // Bandes dessinées à lire et à jouer (dossier bd/ du pack).
+  const BD = { 'bd-faucons': { titre: 'Les Faucons et le trophée disparu', sous: 'é ou er, son ou sont', page: 'bd/faucons.html', pdf: 'bd/faucons.pdf' },
+    'bd-mots': { titre: 'Le match des mots', sous: 'être et avoir, est ou et, a ou à', page: 'bd/match-des-mots.html', pdf: 'bd/match-des-mots.pdf' } };
+
+  window.AGENT_DATA = { BD, DISTRIBUTION, TEXTES, EQUIPE, REGLES, GRADES, MISSIONS, OBJECTIFS, LECONS, COMPETENCES, THEME: { erreurs: true } };
 })();

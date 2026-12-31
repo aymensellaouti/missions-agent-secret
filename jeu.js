@@ -227,6 +227,12 @@
     /* ecrans/lecons.js */
     "🎬 Mes leçons": "🎬 دروسي",
     "je regarde et je comprends": "أشاهد وأفهم",
+    "📚 Mes bandes dessinées": "📚 قصصي المصوّرة",
+    "j'apprends avec mes héros": "أتعلّم مع أبطالي",
+    "J'apprends avec mes bandes dessinées": "أتعلّم مع قصصي المصوّرة",
+    "Trouve la faute avant de toucher le carton jaune.": "أبحث عن الخطإ قبل أن ألمس البطاقة الصّفراء.",
+    "📖 Lire et jouer": "📖 أقرأ وألعب",
+    "⬇️ Télécharger le PDF": "⬇️ تحميل ملفّ PDF",
     "Mes leçons": "دروسي",
     "Une leçon se regarde autant de fois que tu veux.": "يمكنك مشاهدة الدّرس كلّما أردت.",
     "🎬 <b>Leçon terminée, bravo !</b>": "🎬 <b>أنهيت الدّرس، أحسنت!</b>",
@@ -1041,6 +1047,7 @@
   // moteur-missions/src/pack/contenu.js
   var D = window.AGENT_DATA;
   var MISSIONS = D.MISSIONS;
+  var BD = D.BD || {};
   MISSIONS.forEach((m, i) => {
     m.num = i + 1;
     m.exercices.forEach(isolerCalculs);
@@ -2902,7 +2909,7 @@
     save();
   }
   function ouvrirLecon(id, rouverte) {
-    const L = LECONS[id], t0 = Date.now();
+    const L = LECONS[id] || BD[id], t0 = Date.now();
     if (!L) return null;
     if (TTS) {
       try {
@@ -4745,13 +4752,14 @@
     const L = TRIS.map((t) => t.trimestre);
     return enumerer(L.map((x, i) => i && /^الثّلاثيّ /.test(x) ? x.slice(10) : x).map((x, i) => i < L.length - 1 ? x.replace(/ trimestre$/, "") : x));
   };
-  var onglets = (actif4) => T`<nav class="onglets" aria-label="Partie du jeu"><button type="button" class="${actif4 === "map" ? "on" : ""}" data-ong="map">🗺️ Mes missions<small>je consolide ce que j'ai appris</small></button><button type="button" class="${actif4 === "entr" ? "on" : ""}" data-ong="entr">🏋️ Mon entraînement<small>${esc(nomsTrimestres())}</small></button>${Object.keys(LECONS).length ? T`<button type="button" class="${actif4 === "lecons" ? "on" : ""}" data-ong="lecons">🎬 Mes leçons<small>je regarde et je comprends</small></button>` : ""}</nav>`;
+  var onglets = (actif4) => T`<nav class="onglets" aria-label="Partie du jeu"><button type="button" class="${actif4 === "map" ? "on" : ""}" data-ong="map">🗺️ Mes missions<small>je consolide ce que j'ai appris</small></button><button type="button" class="${actif4 === "entr" ? "on" : ""}" data-ong="entr">🏋️ Mon entraînement<small>${esc(nomsTrimestres())}</small></button>${Object.keys(LECONS).length ? T`<button type="button" class="${actif4 === "lecons" ? "on" : ""}" data-ong="lecons">🎬 Mes leçons<small>je regarde et je comprends</small></button>` : ""}${Object.keys(BD).length ? T`<button type="button" class="${actif4 === "bd" ? "on" : ""}" data-ong="bd">📚 Mes bandes dessinées<small>j'apprends avec mes héros</small></button>` : ""}</nav>`;
   function brancherOnglets(el) {
     el.querySelectorAll("[data-ong]").forEach((b) => {
       b.onclick = (ev) => {
         ev.stopPropagation();
         if (b.dataset.ong === "map") ecrans.carte();
         else if (b.dataset.ong === "lecons") ecrans.lecons();
+        else if (b.dataset.ong === "bd") ecrans.bd();
         else accueilEntrainement();
       };
     });
@@ -4992,6 +5000,18 @@
     brancherLecons(el);
   }
   ecrans.lecons = pageLecons;
+  function pageBD() {
+    poserParentOuvert(false);
+    if (run) sauverEnSortant();
+    poserRun(null);
+    route("bd");
+    const el = screen(T`${ENTR ? onglets("bd") : ""}
+      <div class="map-head"><h1>J'apprends avec mes bandes dessinées</h1><p>Trouve la faute avant de toucher le carton jaune.</p></div>
+      <div class="lecons">${Object.entries(BD).map(([id, b]) => T`<div class="card bd-carte"><b>${esc(b.titre)}</b><p class="muted">${esc(b.sous)}</p><button type="button" class="btn primary" data-lecon="${id}">📖 Lire et jouer</button> <a class="btn ghost" href="${b.pdf}" download>⬇️ Télécharger le PDF</a></div>`).join("")}</div>`, "lecons-screen");
+    if (ENTR) brancherOnglets(el);
+    brancherLecons(el);
+  }
+  ecrans.bd = pageBD;
 
   // moteur-missions/src/noyau/comparer-lecture.js
   function normaliser2(mot) {
@@ -6138,6 +6158,7 @@
     if (memeRun) return reprendreEcran();
     if (ou === "carnet") return ecrans.carnet();
     if (ou === "lecons") return ecrans.lecons();
+    if (ou === "bd") return ecrans.bd();
     if (ou === "diplome" && partieFinie(0)) return ecrans.diplome();
     if (ou === "parent") return parentOuvert ? ecranParent(r) : ecrans.porteParent(r);
     if (ou === "entrainement" && ENTR) return allerEntrainement(a, b);
