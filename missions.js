@@ -95,7 +95,7 @@
   ];
 
   // Soustraction par compensation (méthode de la classe) : retenue écrite en bas.
-  const AIDE_SOUSTRACTION = "💡 عندما لا أستطيع أن أطرح، أضيف عشرة إلى الرّقم الأعلى، وأكتب الزّيادة 1 تحت الرّقم الأسفل في المنزلة الموالية، ثمّ أضيفها إليه قبل أن أطرح.";
+  const AIDE_SOUSTRACTION = "💡 عِنْدَمَا لَا أَسْتَطِيعُ أَنْ أَطْرَحَ، أُضِيفُ عَشَرَةً إِلَى الرَّقْمِ الْأَعْلَى، وَأَكْتُبُ الزِّيَادَةَ 1 تَحْتَ الرَّقْمِ الْأَسْفَلِ فِي الْمَنْزِلَةِ الْمُوَالِيَةِ، ثُمَّ أُضِيفُهَا إِلَيْهِ قَبْلَ أَنْ أَطْرَحَ.";
   const AIDE_LONGUEURS = "💡 {1} م = {10} دسم = {100} صم · {1} دسم = {10} صم · لأجد النّصف أقسم على 2، ولأجد الرّبع أقسم على 4";
   const AIDE_ACCORDS = "Une, la → le mot qui suit prend souvent un **-e**. Des, les, deux, quatre → les mots qui suivent prennent souvent un **-s**.";
   const AIDE_MAPA = "Je relis avec **MAPA** : Majuscule · Accords · Point · Avant de rendre, je relis mot par mot.";
@@ -105,7 +105,7 @@
   // Mini-question « Qu'est-ce qu'on te demande ? » posée après la lecture d'un problème.
   // Les deux mauvais choix sont des données déjà fournies par l'énoncé : l'enfant doit
   // distinguer ce qu'on lui DONNE de ce qu'on lui DEMANDE (piège fréquent des problèmes).
-  const QUOI = 'ماذا يُطلَب منّي أن أجد؟';
+  const QUOI = 'مَاذَا يُطْلَبُ مِنِّي أَنْ أَجِدَ؟';
 
   const PRONOMS_AR =['لعبتُ', 'لعبتَ', 'لعبتِ', 'لعبَ', 'لعبتْ', 'لعبنا'];
   const QUI_AR = ['أنا', 'أنتَ', 'أنتِ', 'هو', 'هي', 'نحن'];
@@ -128,16 +128,16 @@
       gadget: { emoji: '🔦', nom: 'Lampe de poche' },
       briefing: "Agent Skander ! Un trésor est caché au fond du souk. Pour ouvrir le coffre, il faut des soustractions justes… et vérifiées par la preuve.",
       exercices: [
-        { type: 'vertical', kind: 'maths', rtl: true, titre: 'الحساب : أحسب ثمّ أتثبّت',
-          consigne: 'أضع العمليّة عموديًّا، ثمّ أتثبّت بالجمع (القاعدة السرّيّة 2).',
+        { type: 'vertical', kind: 'maths', rtl: true, titre: 'الْحِسَابُ : أَحْسُبُ ثُمَّ أَتَثَبَّتُ',
+          consigne: 'أَضَعُ الْعَمَلِيَّةَ عَمُودِيًّا، ثُمَّ أَتَثَبَّتُ بِالْجَمْعِ (الْقَاعِدَةُ السِّرِّيَّةُ 2).',
           aide: AIDE_SOUSTRACTION, lecon: 'soustraction',
           items: [ { a: 4805, b: 2370, op: '-', r: 2435 }, { a: 6000, b: 3750, op: '-', r: 2250 },
                    { a: 5302, b: 1468, op: '-', r: 3834 }, { a: 7040, b: 2395, op: '-', r: 4645 } ] },
-        { type: 'number', kind: 'maths', rtl: true, titre: 'مسألة : كم بقي؟ كم أصبح؟',
-          consigne: 'مع إسكندر {4500} مي. اشترى كرةً بـ{2750} مي. كم بقي له؟ ثمّ أعطاه أبوه {1500} مي. كم أصبح معه؟',
-          question: { q: QUOI, opts: ['ثمن الكرة', 'ما بقي لإسكندر بعد الشّراء، ثمّ ما أصبح معه', 'المال الذي أعطاه إيّاه أبوه'], a: 'ما بقي لإسكندر بعد الشّراء، ثمّ ما أصبح معه' },
-          items: [ { q: 'كم بقي له؟', a: 1750, suffix: 'مي' }, { q: 'كم أصبح معه؟', a: 3250, suffix: 'مي' } ],
-          solution: 'بقي لإسكندر {4500} − {2750} = {1750} مي، ثمّ أصبح معه {1750} + {1500} = {3250} مي.' },
+        { type: 'number', kind: 'maths', rtl: true, titre: 'مَسْأَلَةٌ : كَمْ بَقِيَ؟ كَمْ أَصْبَحَ؟',
+          consigne: 'مَعَ إسكندر {4500} مي. اِشْتَرَى كُرَةً بِـ{2750} مي. كَمْ بَقِيَ لَهُ؟ ثُمَّ أَعْطَاهُ أَبُوهُ {1500} مي. كَمْ أَصْبَحَ مَعَهُ؟',
+          question: { q: QUOI, opts: ['ثَمَنُ الْكُرَةِ', 'مَا بَقِيَ لإسكندر بَعْدَ الشِّرَاءِ، ثُمَّ مَا أَصْبَحَ مَعَهُ', 'الْمَالُ الَّذِي أَعْطَاهُ إِيَّاهُ أَبُوهُ'], a: 'مَا بَقِيَ لإسكندر بَعْدَ الشِّرَاءِ، ثُمَّ مَا أَصْبَحَ مَعَهُ' },
+          items: [ { q: 'كَمْ بَقِيَ لَهُ؟', a: 1750, suffix: 'مي' }, { q: 'كَمْ أَصْبَحَ مَعَهُ؟', a: 3250, suffix: 'مي' } ],
+          solution: 'بَقِيَ لإسكندر {4500} − {2750} = {1750} مي، ثُمَّ أَصْبَحَ مَعَهُ {1750} + {1500} = {3250} مي.' },
         { type: 'reading', kind: 'flu', texte: 'A', titre: 'Lecture chrono (1 minute)' },
         { type: 'choice', kind: 'fr', titre: 'Le zoo des étiquettes', comme: 'f-gn', consigne: 'Choisis le bon mot.',
           aide: AIDE_ACCORDS,
