@@ -2,11 +2,14 @@ bd/faucons.html
 bd/faucons.pdf
 bd/match-des-mots.html
 bd/match-des-mots.pdf
+defis.js
 icones/icone-192.png
 icones/icone-512.png
 index.html
 jeu.js
 langue-ar.js
+langue-defis-ar.js
+langue-mes-defis-ar.js
 lecons/arabe-marbuta/index.html
 lecons/arabe-marbuta/voix/0fbfc5203e23.mp3
 lecons/arabe-marbuta/voix/1578f09327cd.mp3
@@ -105,6 +108,7 @@ lecons/soustraction/lib/volume.css
 lecons/soustraction/lib/volume.js
 lecture/transcrire.js
 manifest.webmanifest
+missions-defis.js
 missions.js
 personnage-3d.js
 polices/noto-naskh-arabic-400.woff2
@@ -115,6 +119,8 @@ style.css
 theme.css
 trimestre-aides.js
 trimestre-competences.js
+trimestre-defis-langues.js
+trimestre-defis.js
 trimestre-langue-ar.js
 trimestre-outils.js
 trimestre-scenarios.js
